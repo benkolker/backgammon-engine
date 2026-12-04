@@ -66,13 +66,20 @@ built. See PLATFORM_POLICY.md. Local API: API.md.
    `champion.npz` that changed during the measurement; superseded by later
    runs on numbered checkpoints.
 
-## Next actions
+## Next actions (session 1 ended at the usage limit, 2026-12-04 ~15:05)
 
-1. When the main run finishes: benchmark checkpoints (vs heuristic, vs
-   Open Sage static, error rate vs Open Sage 3-ply), update leaderboard,
-   copy the best to `models/champion.npz`.
-2. Exact-Bellman fine-tuning experiment from the best checkpoint
-   (`configs/td_h128_exact.json`), compare head-to-head.
-3. Architecture comparison: wider (256) network with the same game budget.
-4. Search-depth comparison: 0-ply vs 1-ply vs 2-ply head-to-head.
-5. Cubeful money benchmark vs Open Sage; short match series.
+1. The `td_h256` run may still be running in the background or may have been
+   interrupted; check `Get-Process python` and `models/td_h256/log.jsonl`.
+   If stopped, resume with `tools/train.py --config configs/td_h256_widened.json`.
+2. Compare the h256 run champion vs `models/td_h128/checkpoints/g004000000.npz`
+   head-to-head (`bench --a ...:0 --b ...:0 --pairs 5000`) and vs sage:1ply;
+   promote to `models/champion.npz` only if significantly better.
+3. Exact-Bellman fine-tune (`configs/td_h128_exact.json`, set `init_from` to
+   the best model), compare head-to-head.
+4. Full cubeful money benchmark, our 1-ply vs sage:1ply; short match series.
+5. Re-run `tools/error_rate.py --n 1000 --ref 3ply` for the final model at 0/1-ply.
+6. Fill the final strength summary in README/BENCHMARKS.
+
+Done this session after the first status: depth comparison (1-ply > 0-ply,
++0.090 ± 0.044), cube-only test vs Open Sage (no significant difference),
+error rates on 1,000 positions, local API, platform policy review.
