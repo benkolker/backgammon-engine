@@ -1,0 +1,21 @@
+[project]
+name = "bgbot"
+version = "0.1.0"
+description = "Local backgammon analysis and practice engine"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+# GNU Backgammon bindings (GPL-3) are used only as an external reference
+# opponent and for cross-checking; the engine does not include gnubg code.
+reference = ["gnubg"]
+dev = ["pytest", "gnubg"]
+
+[project.scripts]
+bgbot = "bgbot.cli:main"
+
+[tool.setuptools]
+packages = ["bgbot"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
