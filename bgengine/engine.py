@@ -1,0 +1,130 @@
+"""High-level engine API used by the CLI, GUI and benchmarks."""
+import os
+from dataclasses import dataclass
+
+import numpy as np
+
+from .bearoff import Bearoff, is_bearoff
+from .board import flip, pip_counts, is_contact
+from .cube import CubeState, cube_decision
+from .movegen import legal_moves, move_to_str
+from .nn import Net, equity, NOUT
+from .search import eval_afters, onroll_ply, rollout
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEFAULT_MODEL = os.path.join(ROOT, "models", "champion.npz")
+
+
+@dataclass
+class Candidate:
+    board: np.ndarray       # resulting position, mover's view
+    move: np.ndarray        # (4,2) from/to
+    probs: np.ndarray       # mover's outcome probabilities
+    equity: float           # cubeless money equity
+    ply: int
+    text: str
+
+
+def hit_marks(b, mv):
+    """Move text with '*' on hits, computed by replaying the move."""
+    bb = np.array(b, dtype=np.int16)
+    parts = []
+    for k in range(mv.shape[0]):
+        s, t = int(mv[k, 0]), int(mv[k, 1])
+        if s < 0:
+            break
+        hit = t >= 1 and bb[t] == -1
+        bb[s] -= 1
+        if t >= 1:
+            if bb[t] == -1:
+                bb[t] = 0
+                bb[0] += 1
+            bb[t] += 1
+        parts.append(f"{'bar' if s == 25 else s}/{'off' if t == 0 else t}{'*' if hit else ''}")
+    if not parts:
+        return "(no legal move)"
+    # compress repeated identical steps like 13/7 13/7 -> 13/7(2)
+    out = []
+    for p in parts:
+        if out and out[-1][0] == p:
+            out[-1][1] += 1
+        else:
+            out.append([p, 1])
+    return " ".join(p if n == 1 else f"{p}({n})" for p, n in out)
+
+
+class Engine:
+    def __init__(self, model_path=None, use_bearoff=True, prune_k=4):
+        path = model_path or DEFAULT_MODEL
+        if not os.path.exists(path):
+            raise FileNotFoundError(f"model not found: {path}. Train one (tools/train.py) "
+                                    f"or pass --model.")
+        self.net = Net.load(path)
+        self.model_path = path
+        bo = Bearoff.get() if use_bearoff else None
+        self.bearoff = bo
+        if bo is None:
+            dummy_k = np.array([-1], dtype=np.int64)
+            z1 = np.zeros((1, 40)); z2 = np.zeros((1, 1))
+            self.ctx = (self.net.W1, self.net.b1, self.net.W2, self.net.b2, dummy_k, z1, z1, dummy_k, z2, False)
+        else:
+            self.ctx = (self.net.W1, self.net.b1, self.net.W2, self.net.b2, bo.keys1, bo.dist, bo.gdist,
+                        bo.keys2, bo.V, True)
+        self.prune_k = prune_k
+
+    # -------------------------------------------------------------- evaluation
+    def evaluate(self, b, ply=0):
+        """Cubeless probabilities for the player on roll (before rolling)."""
+        out = np.zeros(NOUT)
+        onroll_ply(self.ctx, np.asarray(b, dtype=np.int8), ply, self.prune_k, out)
+        return out
+
+    def analyze_move(self, b, d1, d2, ply=1, keep=8, margin=0.20):
+        """Rank all legal plays. Every play gets a 0-ply score; the best `keep`
+        (within `margin` equity of the best) are re-scored at `ply`."""
+        b = np.asarray(b, dtype=np.int8)
+        boards, moves = legal_moves(b, d1, d2)
+        p0 = eval_afters(self.ctx, boards, 0, self.prune_k)
+        eq0 = np.array([equity(p) for p in p0])
+        cands = [Candidate(boards[i], moves[i], p0[i], float(eq0[i]), 0, hit_marks(b, moves[i]))
+                 for i in range(len(boards))]
+        cands.sort(key=lambda c: -c.equity)
+        if ply > 0 and len(cands) > 1:
+            top = [c for c in cands[:keep] if c.equity >= cands[0].equity - margin]
+            pts = eval_afters(self.ctx, np.stack([c.board for c in top]), ply, self.prune_k)
+            for c, p in zip(top, pts):
+                c.probs, c.equity, c.ply = p, float(equity(p)), ply
+            rest = cands[len(top):]
+            cands = sorted(top, key=lambda c: -c.equity) + rest
+        return cands
+
+    def best_move(self, b, d1, d2, ply=1):
+        return self.analyze_move(b, d1, d2, ply=ply)[0]
+
+    def cube(self, b, cs: CubeState, ply=1):
+        p = self.evaluate(b, ply)
+        return p, cube_decision(p, cs, np.asarray(b, dtype=np.int8))
+
+    def rollout_play(self, b_after, trials=1296, truncate=0, seed=1):
+        mean, se, eq, eq_se = rollout(self.ctx, np.asarray(b_after, dtype=np.int8), trials, truncate, seed)
+        return mean, se, eq, eq_se
+
+    # ------------------------------------------------------------ explanations
+    def explain(self, b, cands, n=5):
+        """Plain-language commentary. Numbers are measured by the evaluator; the
+        verbal notes are heuristic descriptions of the resulting positions."""
+        from .explain import describe_difference
+        lines = []
+        best = cands[0]
+        for i, c in enumerate(cands[:n]):
+            d = c.equity - best.equity
+            p = c.probs
+            lines.append(f"{i+1:>2}. {c.text:<28} eq {c.equity:+.3f} ({d:+.3f})  "
+                         f"win {100*p[0]:.1f}% g {100*p[1]:.1f}% bg {100*p[2]:.1f}% | "
+                         f"lose g {100*p[3]:.1f}% bg {100*p[4]:.1f}%  [{c.ply}-ply]")
+        lines.append("")
+        lines.append("Measured: equities and probabilities above come from the network"
+                     + (" + exact bearoff database" if self.bearoff is not None else "") + ".")
+        lines.append("Commentary (heuristic, describes the positions, not the evaluator's reasons):")
+        lines.extend("  " + s for s in describe_difference(b, best, cands[1:n]))
+        return "\n".join(lines)

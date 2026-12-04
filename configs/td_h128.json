@@ -1,0 +1,13 @@
+{
+  "run_dir": "models/td_h128",
+  "hidden": 128,
+  "seed": 1,
+  "alpha": 0.01,
+  "alpha_min": 0.002,
+  "alpha_halflife": 3000000,
+  "total_games": 8000000,
+  "chunk": 50000,
+  "eval_every": 500000,
+  "eval_pairs": 20000,
+  "threads": 10
+}

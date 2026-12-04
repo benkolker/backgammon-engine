@@ -1,0 +1,196 @@
+"""Command-line interface.
+
+    python -m bgengine <command> [options]
+
+Commands: play, analyze, moves, cube, rollout, export, import, bench, train, gui, met
+Positions are given with --pos as a GNU Backgammon Position ID or 26 comma-separated
+integers (bgengine layout, see bgengine/board.py). Default: starting position.
+"""
+import argparse
+import os
+import subprocess
+import sys
+
+import numpy as np
+
+from .board import start_position, to_string, flip
+from .cube import CubeState, CENTER, ME, OPP
+from .posid import parse_position, to_position_id, to_text
+
+
+def _pos(args):
+    return parse_position(args.pos) if args.pos else start_position()
+
+
+def _engine(args):
+    from .engine import Engine
+    return Engine(args.model, use_bearoff=not args.no_bearoff)
+
+
+def _cube_state(args):
+    owner = {"center": CENTER, "me": ME, "opp": OPP}[args.owner]
+    cs = CubeState(value=args.cube, owner=owner, jacoby=args.jacoby, beavers=args.beavers)
+    if args.match:
+        cs.match_length = args.match
+        cs.my_away = args.match - args.score[0]
+        cs.opp_away = args.match - args.score[1]
+        cs.crawford = args.crawford
+        cs.post_crawford = args.post_crawford
+    return cs
+
+
+def cmd_moves(args):
+    from .engine import hit_marks
+    from .movegen import legal_moves
+    b = _pos(args)
+    boards, moves = legal_moves(b, args.dice[0], args.dice[1])
+    print(to_string(b))
+    print(f"\n{len(boards)} legal plays for {args.dice[0]}-{args.dice[1]}:")
+    for mv in moves:
+        print("  " + hit_marks(b, mv))
+
+
+def cmd_analyze(args):
+    eng = _engine(args)
+    b = _pos(args)
+    print(to_string(b))
+    print(f"Position ID: {to_position_id(b)}\n")
+    if args.dice:
+        cands = eng.analyze_move(b, args.dice[0], args.dice[1], ply=args.ply)
+        print(f"Roll {args.dice[0]}-{args.dice[1]}, {len(cands)} legal plays, top shown "
+              f"(cubeless money equity):")
+        print(eng.explain(b, cands, n=args.top))
+    else:
+        cmd_cube(args, eng)
+
+
+def cmd_cube(args, eng=None):
+    eng = eng or _engine(args)
+    b = _pos(args)
+    cs = _cube_state(args)
+    p, d = eng.cube(b, cs, ply=args.ply)
+    u = d.units
+    print(f"Cubeless ({args.ply}-ply): win {100*p[0]:.1f}%  win g {100*p[1]:.1f}%  win bg {100*p[2]:.1f}%  "
+          f"lose g {100*p[3]:.1f}%  lose bg {100*p[4]:.1f}%")
+    print(f"  No double    : {d.nd:+.4f} {u}")
+    print(f"  Double/take  : {d.dt:+.4f} {u}")
+    print(f"  Double/pass  : {d.dp:+.4f} {u}")
+    print(f"Recommendation: {d.action}; opponent should {'take' if d.take else 'pass'}"
+          + ("; beaver available" if d.beaver else ""))
+    for n in d.notes:
+        print("  note:", n)
+    print("  (cubeful values use Janowski's cube-efficiency model; see ARCHITECTURE.md)")
+
+
+def cmd_rollout(args):
+    eng = _engine(args)
+    b = _pos(args)
+    if args.dice:
+        cands = eng.analyze_move(b, args.dice[0], args.dice[1], ply=0)[:args.top]
+        print(f"Rolling out top {len(cands)} plays, {args.trials} trials each "
+              f"(0-ply players, cubeless, first roll stratified):")
+        for c in cands:
+            m, se, eq, ese = eng.rollout_play(c.board, args.trials, args.truncate, args.seed)
+            print(f"  {c.text:<28} eq {eq:+.4f} ± {1.96*ese:.4f}  win {100*m[0]:.1f}% "
+                  f"g {100*m[1]:.1f}% lose g {100*m[3]:.1f}%")
+    else:
+        # roll out the position itself: equivalent to the opponent having just moved
+        m, se, eq, ese = eng.rollout_play(flip(b), args.trials, args.truncate, args.seed)
+        print(f"Position rollout (player on roll), {args.trials} trials: eq {-eq:+.4f} ± {1.96*ese:.4f} "
+              f"win {100*(1-m[0]):.1f}%")
+
+
+def cmd_export(args):
+    b = _pos(args)
+    print("Position ID:", to_position_id(b))
+    print("Text:", to_text(b))
+    print(to_string(b))
+
+
+def cmd_play(args):
+    from .tui import play_terminal
+    play_terminal(_engine(args), ply=args.ply, match_length=args.match, seed=args.seed)
+
+
+def cmd_bench(args):
+    from .benchmark import main as bench_main
+    bench_main(args.rest)
+
+
+def cmd_train(args):
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    sys.exit(subprocess.call([sys.executable, os.path.join(root, "tools", "train.py"), "--config", args.config]))
+
+
+def cmd_gui(args):
+    from .gui import main as gui_main
+    gui_main(args.model)
+
+
+def cmd_met(args):
+    from .met import default_met
+    m = default_met()
+    n = args.n
+    print("Pre-Crawford match equity (row = player's points needed, col = opponent's):")
+    print("     " + "".join(f"{b:>7}" for b in range(1, n + 1)))
+    for a in range(1, n + 1):
+        print(f"{a:>4} " + "".join(f"{100*m.mwc(a, b):>6.1f}%" for b in range(1, n + 1)))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="bgengine", description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    def common(p, engine=True):
+        p.add_argument("--pos", help="Position ID or 26 integers (player on roll's view)")
+        if engine:
+            p.add_argument("--model", help="checkpoint .npz (default models/champion.npz)")
+            p.add_argument("--ply", type=int, default=1, help="search depth 0, 1 or 2 (default 1)")
+            p.add_argument("--no-bearoff", action="store_true", help="disable bearoff database")
+
+    def cube_opts(p):
+        p.add_argument("--cube", type=int, default=1)
+        p.add_argument("--owner", choices=["center", "me", "opp"], default="center")
+        p.add_argument("--jacoby", action="store_true")
+        p.add_argument("--beavers", action="store_true")
+        p.add_argument("--match", type=int, default=0, help="match length (0 = money)")
+        p.add_argument("--score", type=int, nargs=2, default=[0, 0], metavar=("ME", "OPP"))
+        p.add_argument("--crawford", action="store_true")
+        p.add_argument("--post-crawford", action="store_true")
+
+    p = sub.add_parser("moves", help="list legal plays"); common(p, False)
+    p.add_argument("--dice", type=int, nargs=2, required=True); p.set_defaults(f=cmd_moves)
+    p = sub.add_parser("analyze", help="rank plays (with --dice) or analyze cube"); common(p); cube_opts(p)
+    p.add_argument("--dice", type=int, nargs=2); p.add_argument("--top", type=int, default=5)
+    p.set_defaults(f=cmd_analyze)
+    p = sub.add_parser("cube", help="double/take/pass analysis"); common(p); cube_opts(p)
+    p.set_defaults(f=lambda a: cmd_cube(a))
+    p = sub.add_parser("rollout", help="Monte Carlo rollout"); common(p)
+    p.add_argument("--dice", type=int, nargs=2); p.add_argument("--top", type=int, default=3)
+    p.add_argument("--trials", type=int, default=1296); p.add_argument("--truncate", type=int, default=0)
+    p.add_argument("--seed", type=int, default=1); p.set_defaults(f=cmd_rollout)
+    p = sub.add_parser("export", help="show a position in all formats"); common(p, False)
+    p.set_defaults(f=cmd_export)
+    p = sub.add_parser("import", help="parse a position and show it"); common(p, False)
+    p.set_defaults(f=cmd_export)
+    p = sub.add_parser("play", help="play against the engine in the terminal"); common(p)
+    p.add_argument("--match", type=int, default=0); p.add_argument("--seed", type=int)
+    p.set_defaults(f=cmd_play)
+    p = sub.add_parser("bench", help="run benchmarks (see BENCHMARKS.md)")
+    p.add_argument("rest", nargs=argparse.REMAINDER); p.set_defaults(f=cmd_bench)
+    p = sub.add_parser("train", help="TD self-play training"); p.add_argument("--config", required=True)
+    p.set_defaults(f=cmd_train)
+    p = sub.add_parser("gui", help="graphical board"); p.add_argument("--model"); p.set_defaults(f=cmd_gui)
+    p = sub.add_parser("met", help="print the match equity table"); p.add_argument("-n", type=int, default=9)
+    p.set_defaults(f=cmd_met)
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "bench":  # pass options straight through to the benchmark parser
+        from .benchmark import main as bench_main
+        return bench_main(argv[1:])
+    args = ap.parse_args(argv)
+    args.f(args)
+
+
+if __name__ == "__main__":
+    main()
