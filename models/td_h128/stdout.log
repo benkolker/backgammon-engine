@@ -14,3 +14,7 @@
 {"event": "train", "games": 650000, "alpha": 0.008705505632961241, "games_per_s": 500.0, "moves_per_game": 54.6, "time": "2026-12-04T13:24:33"}
 {"event": "train", "games": 700000, "alpha": 0.0086055143724433, "games_per_s": 506.8, "moves_per_game": 54.5, "time": "2026-12-04T13:26:12"}
 {"event": "train", "games": 750000, "alpha": 0.008506671609508557, "games_per_s": 530.8, "moves_per_game": 54.7, "time": "2026-12-04T13:27:46"}
+{"event": "train", "games": 800000, "alpha": 0.008408964152537146, "games_per_s": 602.1, "moves_per_game": 54.8, "time": "2026-12-04T13:29:09"}
+{"event": "train", "games": 850000, "alpha": 0.008312378961427877, "games_per_s": 646.8, "moves_per_game": 54.5, "time": "2026-12-04T13:30:26"}
+{"event": "train", "games": 900000, "alpha": 0.008216903145857903, "games_per_s": 474.5, "moves_per_game": 54.4, "time": "2026-12-04T13:32:12"}
+{"event": "train", "games": 950000, "alpha": 0.008122523963562356, "games_per_s": 729.4, "moves_per_game": 54.6, "time": "2026-12-04T13:33:20"}

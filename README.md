@@ -1,0 +1,90 @@
+# bgengine: a local backgammon engine built from scratch
+
+Rules engine, TD-trained neural evaluator, expectiminimax search, exact
+bearoff databases, doubling-cube and match-play logic, a command-line tool
+and a graphical board. Runs offline on a CPU-only laptop.
+
+Measured strength and its limits are in [BENCHMARKS.md](BENCHMARKS.md). In
+short: the engine plays solid, legal, reasonable backgammon and beats simple
+baselines by a wide margin. It is **clearly weaker than Open Sage**, a
+near-state-of-the-art open engine. It is not an elite engine.
+
+## Install (Windows, PowerShell)
+
+```powershell
+cd C:\Users\ben\backgammon-engine
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe tools\build_bearoff.py     # ~3 min, writes data/bearoff.npz (if missing)
+.\.venv\Scripts\python.exe -m pytest -q               # ~1-2 min, first run compiles Numba code
+```
+
+The default model is `models/champion.npz`. The first command each session
+takes 10-30 s while Numba loads or compiles its cache.
+
+## Play
+
+```powershell
+.\.venv\Scripts\python.exe -m bgengine gui                 # graphical board
+.\.venv\Scripts\python.exe -m bgengine play --ply 1        # terminal, money game
+.\.venv\Scripts\python.exe -m bgengine play --match 7      # terminal, 7-point match
+```
+
+GUI: click a checker, then its destination; legal destinations are
+highlighted. Right-click moves a checker by the larger die. Buttons: Roll,
+Double, Undo step, Undo turn, Hint (ranked plays with equities and
+probabilities), Cube? (double/take/pass analysis), plus an engine-strength
+selector (0/1/2-ply) and match length. Paste a Position ID and press
+Analyze to study a position without replaying a game.
+
+## Analyze
+
+```powershell
+# rank plays for a roll (1-ply), with explanation
+.\.venv\Scripts\python.exe -m bgengine analyze --pos 4HPwATDgc/ABMA --dice 3 1 --ply 1
+# cube decision, money (Jacoby) or match play
+.\.venv\Scripts\python.exe -m bgengine cube --pos <ID> --jacoby
+.\.venv\Scripts\python.exe -m bgengine cube --pos <ID> --match 7 --score 4 2 --cube 2 --owner me
+# list every legal play
+.\.venv\Scripts\python.exe -m bgengine moves --pos <ID> --dice 6 6
+# Monte Carlo rollout of the top plays
+.\.venv\Scripts\python.exe -m bgengine rollout --pos <ID> --dice 4 3 --trials 1296
+# import/export formats, MET
+.\.venv\Scripts\python.exe -m bgengine export --pos <ID>
+.\.venv\Scripts\python.exe -m bgengine met -n 9
+```
+
+Positions: a GNU Backgammon Position ID, or 26 comma-separated integers in
+bgengine's layout (see `bgengine/board.py`), always from the view of the
+player on roll. Note: the order of the two players inside a gnubg Position ID
+could not be verified against the gnubg manual (see DEVELOPMENT_STATUS.md).
+
+Output shows **measured** numbers (equity, win/gammon/backgammon chances) and
+separately labelled **heuristic commentary** (blots, points, primes) that
+describes the positions; the commentary is not the network's reasoning.
+
+## Train and benchmark
+
+```powershell
+.\.venv\Scripts\python.exe tools\train.py --config configs\td_h128.json      # resumes automatically
+.\.venv\Scripts\python.exe -m bgengine bench --a models/champion.npz:1 --b heuristic --pairs 500
+.\.venv\Scripts\python.exe -m pip install bgsage                               # optional reference engine
+.\.venv\Scripts\python.exe -m bgengine bench --a models/champion.npz:0 --b sage:1ply --pairs 2000
+.\.venv\Scripts\python.exe tools\error_rate.py --model models/champion.npz --ply 1 --n 1000 --ref 3ply
+```
+
+Training writes `models/<run>/latest.npz` every chunk, numbered checkpoints,
+and `champion.npz` only when a candidate beats the run's champion with 95%
+confidence. Copy a run's champion to `models/champion.npz` only after
+benchmarks (see BENCHMARKS.md, leaderboard).
+
+## Documents
+
+* [ARCHITECTURE.md](ARCHITECTURE.md): design, modules, decisions
+* [RESEARCH_NOTES.md](RESEARCH_NOTES.md): sources, what was verified, open questions
+* [BENCHMARKS.md](BENCHMARKS.md): every measurement with sample sizes and CIs
+* [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md): current state and how to resume
+* [LICENSES.md](LICENSES.md): dependencies and obligations
+
+Scope: local play, analysis, research and engine-vs-engine testing only. No
+integration with online gaming platforms.

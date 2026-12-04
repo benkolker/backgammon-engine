@@ -25,7 +25,8 @@ class Bot:
 
     def choose(self, g: Game):
         b = g.board_for(g.turn)
-        return self.engine.best_move(b, g.dice[0], g.dice[1], ply=self.ply)
+        cs = g.cube_state(g.turn) if g.match.length else None
+        return self.engine.best_move(b, g.dice[0], g.dice[1], ply=self.ply, cube_state=cs)
 
     def play_turn(self, g: Game, opponent=None):
         """Full turn for the bot when it is on roll. If the opponent is another

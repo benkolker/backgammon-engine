@@ -73,7 +73,7 @@ def main():
         alpha = lr_at(cfg, games)
         t = time.time()
         moves = train_games(net, n, alpha, seed=cfg["seed"] * 1000003 + games,
-                            threads=cfg.get("threads"))
+                            threads=cfg.get("threads"), exact=cfg.get("targets") == "exact")
         dt = time.time() - t
         games += n
         net.meta["games"] = games

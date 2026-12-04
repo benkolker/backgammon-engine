@@ -79,27 +79,49 @@ class Engine:
         onroll_ply(self.ctx, np.asarray(b, dtype=np.int8), ply, self.prune_k, out)
         return out
 
-    def analyze_move(self, b, d1, d2, ply=1, keep=8, margin=0.20):
+    @staticmethod
+    def score_fn(cs: CubeState = None):
+        """How plays are ranked. Money: cubeless equity. Match: match-winning
+        chance with the cube dead at its current value, so gammons are weighted
+        by what they are worth at this score (reported as 2*MWC-1 so that
+        larger is better on the same scale)."""
+        if cs is None or not cs.is_match:
+            return lambda p: float(equity(p))
+        from .met import default_met
+        met = default_met()
+        a, bb, v = cs.my_away, cs.opp_away, cs.value
+        cg, pc = cs.crawford, cs.post_crawford
+        vals = [met.after_game(a, bb, k * v, 0, cg, pc) for k in (1, 2, 3)] + \
+               [met.after_game(a, bb, 0, k * v, cg, pc) for k in (1, 2, 3)]
+
+        def f(p):
+            mwc = ((p[0] - p[1]) * vals[0] + (p[1] - p[2]) * vals[1] + p[2] * vals[2]
+                   + (1 - p[0] - p[3]) * vals[3] + (p[3] - p[4]) * vals[4] + p[4] * vals[5])
+            return 2.0 * mwc - 1.0
+        return f
+
+    def analyze_move(self, b, d1, d2, ply=1, keep=8, margin=0.20, cube_state=None):
         """Rank all legal plays. Every play gets a 0-ply score; the best `keep`
-        (within `margin` equity of the best) are re-scored at `ply`."""
+        (within `margin` of the best) are re-scored at `ply`. In match play
+        (cube_state with a match length) plays are ranked by match equity."""
+        score = self.score_fn(cube_state)
         b = np.asarray(b, dtype=np.int8)
         boards, moves = legal_moves(b, d1, d2)
         p0 = eval_afters(self.ctx, boards, 0, self.prune_k)
-        eq0 = np.array([equity(p) for p in p0])
-        cands = [Candidate(boards[i], moves[i], p0[i], float(eq0[i]), 0, hit_marks(b, moves[i]))
+        cands = [Candidate(boards[i], moves[i], p0[i], score(p0[i]), 0, hit_marks(b, moves[i]))
                  for i in range(len(boards))]
         cands.sort(key=lambda c: -c.equity)
         if ply > 0 and len(cands) > 1:
             top = [c for c in cands[:keep] if c.equity >= cands[0].equity - margin]
             pts = eval_afters(self.ctx, np.stack([c.board for c in top]), ply, self.prune_k)
             for c, p in zip(top, pts):
-                c.probs, c.equity, c.ply = p, float(equity(p)), ply
+                c.probs, c.equity, c.ply = p, score(p), ply
             rest = cands[len(top):]
             cands = sorted(top, key=lambda c: -c.equity) + rest
         return cands
 
-    def best_move(self, b, d1, d2, ply=1):
-        return self.analyze_move(b, d1, d2, ply=ply)[0]
+    def best_move(self, b, d1, d2, ply=1, cube_state=None):
+        return self.analyze_move(b, d1, d2, ply=ply, cube_state=cube_state)[0]
 
     def cube(self, b, cs: CubeState, ply=1):
         p = self.evaluate(b, ply)

@@ -23,6 +23,7 @@ from .encoding import NFEAT, encode_sparse
 from .movegen import legal_moves
 from .nn import NOUT, forward_sparse, sanitize, invert, equity
 from .rules import game_result, result_vector
+from .movegen import ROLLS as _ROLLS
 
 
 @njit(cache=True, fastmath=True)
@@ -110,18 +111,67 @@ def _play_train_game(W1, b1, W2, b2, alpha, start, learn):
     return nmoves, result
 
 
+@njit(cache=True)
+def _play_train_game_exact(W1, b1, W2, b2, alpha, start):
+    """Exact-Bellman variant: the target for the position before the roll is
+    the average over all 21 rolls of the best play's value (a 1-ply backup),
+    instead of the value after the one roll actually thrown. ~21x the cost."""
+    from_rolls = _ROLLS
+    H = b1.shape[0]
+    idx = np.empty(NFEAT, dtype=np.int64)
+    val = np.empty(NFEAT, dtype=np.float32)
+    hid = np.empty(H, dtype=np.float32)
+    out = np.empty(NOUT, dtype=np.float32)
+    hid2 = np.empty(H, dtype=np.float32)
+    out2 = np.empty(NOUT, dtype=np.float32)
+    pm = np.empty(NOUT, dtype=np.float64)
+    po = np.empty(NOUT, dtype=np.float64)
+    target = np.empty(NOUT, dtype=np.float32)
+    acc = np.empty(NOUT, dtype=np.float64)
+    b = start.copy()
+    nmoves = 0
+    while True:
+        acc[:] = 0.0
+        for r in range(21):
+            d1 = from_rolls[r, 0]
+            d2 = from_rolls[r, 1]
+            w = 1.0 / 36.0 if d1 == d2 else 2.0 / 36.0
+            boards, _ = legal_moves(b, d1, d2)
+            _, bp = _best_play(W1, b1, W2, b2, boards, idx, val, hid2, out2, pm, po)
+            for o in range(NOUT):
+                acc[o] += w * bp[o]
+        k = encode_sparse(b, idx, val)
+        forward_sparse(W1, b1, W2, b2, idx, val, k, hid, out)
+        for o in range(NOUT):
+            target[o] = acc[o]
+        _update(W1, b1, W2, b2, idx, val, k, hid, out, target, alpha)
+        d1 = np.random.randint(1, 7)
+        d2 = np.random.randint(1, 7)
+        boards, _ = legal_moves(b, d1, d2)
+        best, _ = _best_play(W1, b1, W2, b2, boards, idx, val, hid2, out2, pm, po)
+        nmoves += 1
+        if game_result(boards[best]) > 0 or nmoves > 2000:
+            break
+        b = flip(boards[best])
+    return nmoves
+
+
 @njit(cache=True, parallel=True)
-def _train_parallel(W1, b1, W2, b2, alpha, ngames, start, seeds):
+def _train_parallel(W1, b1, W2, b2, alpha, ngames, start, seeds, exact):
     moves = np.zeros(ngames, dtype=np.int64)
     for g in prange(ngames):
         np.random.seed(seeds[g])
-        m, _ = _play_train_game(W1, b1, W2, b2, alpha, start, True)
-        moves[g] = m
+        if exact:
+            moves[g] = _play_train_game_exact(W1, b1, W2, b2, alpha, start)
+        else:
+            m, _ = _play_train_game(W1, b1, W2, b2, alpha, start, True)
+            moves[g] = m
     return moves
 
 
-def train_games(net, ngames, alpha, seed, threads=None, start=None):
-    """Run ngames self-play TD games, updating net in place. Returns total moves."""
+def train_games(net, ngames, alpha, seed, threads=None, start=None, exact=False):
+    """Run ngames self-play TD games, updating net in place. Returns total moves.
+    exact=True uses exact-Bellman (all 21 rolls) targets."""
     from .board import start_position
     if threads:
         set_num_threads(threads)
@@ -130,5 +180,5 @@ def train_games(net, ngames, alpha, seed, threads=None, start=None):
     rng = np.random.default_rng(seed)
     seeds = rng.integers(0, 2**31 - 1, size=ngames)
     moves = _train_parallel(net.W1, net.b1, net.W2, net.b2, np.float32(alpha), ngames,
-                            start, seeds)
+                            start, seeds, bool(exact))
     return int(moves.sum())

@@ -56,9 +56,10 @@ def cmd_analyze(args):
     print(to_string(b))
     print(f"Position ID: {to_position_id(b)}\n")
     if args.dice:
-        cands = eng.analyze_move(b, args.dice[0], args.dice[1], ply=args.ply)
-        print(f"Roll {args.dice[0]}-{args.dice[1]}, {len(cands)} legal plays, top shown "
-              f"(cubeless money equity):")
+        cs = _cube_state(args) if args.match else None
+        cands = eng.analyze_move(b, args.dice[0], args.dice[1], ply=args.ply, cube_state=cs)
+        unit = ("match equity, 2*MWC-1, cube dead at current value" if cs else "cubeless money equity")
+        print(f"Roll {args.dice[0]}-{args.dice[1]}, {len(cands)} legal plays, top shown ({unit}):")
         print(eng.explain(b, cands, n=args.top))
     else:
         cmd_cube(args, eng)

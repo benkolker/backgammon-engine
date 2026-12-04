@@ -1,0 +1,12 @@
+{
+  "run_dir": "models/td_h128_exact",
+  "init_from": "models/td_h128/champion.npz",
+  "targets": "exact",
+  "seed": 7,
+  "alpha": 0.002,
+  "total_games": 60000,
+  "chunk": 5000,
+  "eval_every": 20000,
+  "eval_pairs": 20000,
+  "threads": 12
+}
