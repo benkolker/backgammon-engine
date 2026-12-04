@@ -1,7 +1,7 @@
 # Known limitations (v0.1)
 
-- No neural network yet; the only evaluator is a hand-written heuristic, far weaker than gnubg.
-- No search beyond 0-ply, no rollouts.
+- The neural net is TD-Gammon-sized and lightly trained so far (tens of thousands of games). It beats the heuristic bot but has not yet been shown to beat gnubg.
+- 1-ply search exists but has not been benchmarked yet; there's no 2-ply search and no rollouts.
 - No doubling cube, no match play: games are cubeless money games, scored 1/2/3.
 - No bear-off databases.
 - Python move generation is ~100 games/s per core, too slow for large-scale self-play.
