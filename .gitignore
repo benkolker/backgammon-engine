@@ -5,3 +5,4 @@ __pycache__/
 logs/*.tmp
 models/scratch/
 models/td_*/checkpoints/
+models/*/latest.npz
