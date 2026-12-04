@@ -1,1 +1,8 @@
 games 2000  14.4 games/s
+games 4000  18.1 games/s
+games 6000  20.1 games/s
+games 8000  19.4 games/s
+games 10000  18.7 games/s
+snapshot g0010000
+games 12000  16.8 games/s
+games 14000  14.6 games/s

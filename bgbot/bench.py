@@ -81,8 +81,9 @@ def run(a_spec: str, b_spec: str, pairs: int = 500, seed: int = 1,
     )
 
 
-def save(result: BenchResult, path: str = "bench_results/results.jsonl") -> None:
+def save(result: BenchResult, path: str = "bench_results/results.jsonl", note: str = "") -> None:
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    rec = asdict(result) | {"date": time.strftime("%Y-%m-%d %H:%M")}
+    rec = asdict(result) | {"date": time.strftime("%Y-%m-%d %H:%M"), "note": note,
+                            "cpus": os.cpu_count()}
     with open(path, "a") as f:
         f.write(json.dumps(rec) + "\n")
