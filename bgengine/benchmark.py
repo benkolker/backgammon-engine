@@ -97,7 +97,28 @@ class SagePlayer:
         return bool(r.should_take)
 
 
+class HybridPlayer:
+    """Checker play from one player, cube decisions from another:
+    spec 'CHECKER@CUBE', e.g. 'models/champion.npz:0@sage:1ply'."""
+
+    def __init__(self, spec, cubeful):
+        a, b = spec.split("@", 1)
+        self.checker, self.cuber = make_player(a, cubeful), make_player(b, cubeful)
+        self.name = f"{self.checker.name}+cube({self.cuber.name})"
+
+    def choose(self, b, d1, d2):
+        return self.checker.choose(b, d1, d2)
+
+    def double(self, b, cs):
+        return self.cuber.double(b, cs)
+
+    def take(self, b, cs):
+        return self.cuber.take(b, cs)
+
+
 def make_player(spec, cubeful):
+    if "@" in spec:
+        return HybridPlayer(spec, cubeful)
     if spec in ("heuristic", "random"):
         return SimplePlayer(spec)
     if spec.startswith("sage"):
