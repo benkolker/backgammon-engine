@@ -144,3 +144,44 @@ def train(net: Net, games: int, lr: float, seed: int, log_every: int = 1000,
             log(f"games {net.games_trained}  {(g + 1) / (time.time() - t0):.1f} games/s")
             if checkpoint:
                 net.save(checkpoint, {"lr": lr, "seed": seed})
+
+
+ROLLS = [((a, b), (1 if a == b else 2) / 36) for a in range(1, 7) for b in range(1, a + 1)]
+
+
+def one_ply_equity(net: Net, after) -> float:
+    """My equity for ``after`` (my move done, opponent to roll), averaging the
+    opponent's 21 rolls, each answered by the opponent's best 0-ply move."""
+    opp_pos = swap(after)
+    total = 0.0
+    for dice, w in ROLLS:
+        moves = legal_moves(opp_pos, dice)
+        if any(sum(a[0]) == 0 for _, a in moves):
+            opp_after = next(a for _, a in moves if sum(a[0]) == 0)
+            total -= w * result_points(opp_after[0], opp_after[1])
+            continue
+        eq_opp, outs = rank_moves(net, moves)
+        i = int(np.argmax(eq_opp))
+        # outs[i] is from my side (I'm on roll after the opponent's reply).
+        total += w * float(equity(outs[i]))
+    return total
+
+
+class SearchBot:
+    """1-ply search: rank all moves at 0-ply, keep the best ``keep`` within
+    ``window`` equity, and re-rank those by :func:`one_ply_equity`."""
+
+    def __init__(self, net: Net, keep: int = 8, window: float = 0.16, name: str = "net-1ply"):
+        self.net, self.keep, self.window, self.name = net, keep, window, name
+
+    def choose(self, pos, dice, moves) -> int:
+        for i, (_, a) in enumerate(moves):
+            if sum(a[0]) == 0:
+                return i
+        eq, _ = rank_moves(self.net, moves)
+        order = np.argsort(-eq)
+        cands = [int(i) for i in order[: self.keep] if eq[i] >= eq[order[0]] - self.window]
+        if len(cands) == 1:
+            return cands[0]
+        scores = [one_ply_equity(self.net, moves[i][1]) for i in cands]
+        return cands[int(np.argmax(scores))]
