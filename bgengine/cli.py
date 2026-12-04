@@ -183,6 +183,10 @@ def main(argv=None):
     p = sub.add_parser("train", help="TD self-play training"); p.add_argument("--config", required=True)
     p.set_defaults(f=cmd_train)
     p = sub.add_parser("gui", help="graphical board"); p.add_argument("--model"); p.set_defaults(f=cmd_gui)
+    p = sub.add_parser("serve", help="local JSON analysis API on 127.0.0.1 (see API.md)")
+    p.add_argument("--model"); p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--no-bearoff", action="store_true")
+    p.set_defaults(f=lambda a: __import__("bgengine.api", fromlist=["serve"]).serve(_engine(a), a.port))
     p = sub.add_parser("met", help="print the match equity table"); p.add_argument("-n", type=int, default=9)
     p.set_defaults(f=cmd_met)
     argv = sys.argv[1:] if argv is None else argv
