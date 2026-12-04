@@ -78,6 +78,20 @@ and `champion.npz` only when a candidate beats the run's champion with 95%
 confidence. Copy a run's champion to `models/champion.npz` only after
 benchmarks (see BENCHMARKS.md, leaderboard).
 
+## Local analysis API
+
+`python -m bgengine serve` starts a JSON API on 127.0.0.1:8765 (legal moves,
+move analysis, cube decisions, evaluation, format conversion). See
+[API.md](API.md).
+
+## Online platforms
+
+Backgammon-Cash.com's Terms of Service prohibit bots, AI and "backgammon
+helper applications", forbid even its own analysis tool during live
+contests, and offer no API. bgengine therefore has **no** integration with
+it, and must not be used during live play there. See
+[PLATFORM_POLICY.md](PLATFORM_POLICY.md).
+
 ## Documents
 
 * [ARCHITECTURE.md](ARCHITECTURE.md): design, modules, decisions

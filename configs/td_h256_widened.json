@@ -1,0 +1,13 @@
+{
+  "run_dir": "models/td_h256",
+  "init_from": "models/widened_h256_init.npz",
+  "seed": 3,
+  "alpha": 0.006,
+  "alpha_min": 0.002,
+  "alpha_halflife": 3000000,
+  "total_games": 4000000,
+  "chunk": 50000,
+  "eval_every": 500000,
+  "eval_pairs": 20000,
+  "threads": 11
+}

@@ -1,0 +1,2 @@
+{"event": "train", "games": 50000, "alpha": 0.006, "games_per_s": 934.9, "moves_per_game": 54.4, "time": "2026-12-04T14:46:54"}
+{"event": "train", "games": 100000, "alpha": 0.005931084122117377, "games_per_s": 679.4, "moves_per_game": 54.6, "time": "2026-12-04T14:48:08"}

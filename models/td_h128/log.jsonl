@@ -79,3 +79,10 @@
 {"event": "train", "games": 3600000, "alpha": 0.004403329367980742, "games_per_s": 983.8, "moves_per_game": 54.2, "time": "2026-12-04T14:37:25"}
 {"event": "train", "games": 3650000, "alpha": 0.004352752816480621, "games_per_s": 1016.5, "moves_per_game": 54.2, "time": "2026-12-04T14:38:14"}
 {"event": "train", "games": 3700000, "alpha": 0.004302757186221651, "games_per_s": 974.9, "moves_per_game": 54.1, "time": "2026-12-04T14:39:05"}
+{"event": "train", "games": 3750000, "alpha": 0.004253335804754278, "games_per_s": 938.5, "moves_per_game": 54.3, "time": "2026-12-04T14:39:58"}
+{"event": "train", "games": 3800000, "alpha": 0.004204482076268573, "games_per_s": 776.1, "moves_per_game": 54.2, "time": "2026-12-04T14:41:03"}
+{"event": "train", "games": 3850000, "alpha": 0.0041561894807139385, "games_per_s": 618.8, "moves_per_game": 54.2, "time": "2026-12-04T14:42:24"}
+{"event": "train", "games": 3900000, "alpha": 0.004108451572928952, "games_per_s": 892.9, "moves_per_game": 54.1, "time": "2026-12-04T14:43:20"}
+{"event": "train", "games": 3950000, "alpha": 0.004061261981781177, "games_per_s": 1042.5, "moves_per_game": 54.1, "time": "2026-12-04T14:44:08"}
+{"event": "train", "games": 4000000, "alpha": 0.004014614409316882, "games_per_s": 1107.2, "moves_per_game": 54.1, "time": "2026-12-04T14:44:53"}
+{"event": "eval", "games": 4000000, "checkpoint": "models/td_h128\\checkpoints\\g004000000.npz", "vs_heuristic_ppg": 1.132, "vs_heuristic_ci": 0.037360739998648626, "vs_champion_ppg": 0.011725, "vs_champion_ci": 0.01096445546509868, "vs_champion_games": 40000, "promoted": true, "time": "2026-12-04T14:45:29"}

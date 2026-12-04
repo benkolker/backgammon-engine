@@ -63,11 +63,14 @@ def main():
     ap.add_argument("--n", type=int, default=1000)
     ap.add_argument("--ref", default="3ply", help="Open Sage level for the reference (XG naming)")
     ap.add_argument("--no-bearoff", action="store_true")
+    ap.add_argument("--limit", type=int, default=0, help="use only the first K positions of the set")
     args = ap.parse_args()
     import bgsage
     from bgengine.engine import Engine
     boards, dice = build_testset(args.n)
-    ref = bgsage.BgBotAnalyzer(eval_level=args.ref, cubeful=False)
+    if args.limit:
+        boards, dice = boards[:args.limit], dice[:args.limit]
+    ref =bgsage.BgBotAnalyzer(eval_level=args.ref, cubeful=False)
     if args.model.startswith("sage:"):  # calibrate: score Open Sage itself at some level
         sp = bgsage.BgBotAnalyzer(eval_level=args.model.split(":")[1], cubeful=False, parallel_threads=1)
 
@@ -99,6 +102,7 @@ def main():
     L = np.array(losses)
     se = L.std(ddof=1) / np.sqrt(len(L))
     res = {"model": os.path.relpath(args.model, ROOT), "ply": args.ply, "bearoff": not args.no_bearoff,
+           "testset": f"{args.n}" + (f"[:{args.limit}]" if args.limit else ""),
            "ref": f"sage:{args.ref}", "decisions": len(L),
            "mean_loss_mppd": round(1000 * L.mean(), 2), "ci95_mppd": round(1000 * 1.96 * se, 2),
            "pr_like": round(500 * L.mean(), 2),

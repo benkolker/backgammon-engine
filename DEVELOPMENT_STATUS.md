@@ -36,10 +36,19 @@ with `Get-Process python` before starting one.
 
 ## Current model
 
-* Default model: `models/champion.npz` (copy of the best verified checkpoint;
-  see BENCHMARKS.md leaderboard for which one).
-* Main run: `models/td_h128` (200-128-5, TD(0) sampled Bellman, alpha 0.01
-  decaying to 0.002, 8 M games planned, 10 threads, eval every 500k games).
+* Default model: `models/champion.npz` = `models/td_h128/checkpoints/g004000000.npz`.
+* Run `models/td_h128` (200-128-5, TD(0) sampled Bellman): **paused at 4.0 M
+  games** (promotions shrinking to ~+0.01 ppg per 0.5 M). Resume with
+  `tools/train.py --config configs/td_h128.json`.
+* Run `models/td_h256` (widened 200-256-5, initialised from the h128 4 M
+  champion with `tools/widen.py`, function-preserving): **running**, 4 M games
+  planned (`configs/td_h256_widened.json`).
+
+## Platform integration
+
+Backgammon-Cash.com: reviewed 2026-12-04, integration **not permitted** (ToS
+bans bots, AI, helper applications; no API). Nothing platform-specific is
+built. See PLATFORM_POLICY.md. Local API: API.md.
 
 ## Known issues / open items
 
