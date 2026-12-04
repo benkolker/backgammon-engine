@@ -123,12 +123,15 @@ class GnubgBot:
 
 
 def make_bot(spec: str):
-    """Build a bot from a short name: random, heuristic, gnubg0, gnubg1, gnubg2."""
-    spec = spec.lower()
+    """Build a bot: random, heuristic, gnubg0/1/2, or net:<path to .npz>."""
     if spec == "random":
         return RandomBot()
     if spec == "heuristic":
         return HeuristicBot()
+    if spec.startswith("net:"):
+        from .net import Net, NetBot
+        path = spec[4:]
+        return NetBot(Net.load(path), name=f"net({path})")
     if spec.startswith("gnubg"):
         return GnubgBot(int(spec[5:] or 0))
     raise ValueError(f"unknown bot {spec!r}")
