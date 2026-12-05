@@ -60,8 +60,16 @@ class Demo:
         self.flying = None
         self.dice = None
         self.mover = None
-        root.title(f"bgengine vs {self.opp.name} - demo")
+        self.names = ["bgengine", self.opp.name]
+        self.human = False
+        self.sel = None
+        self.targets = []
+        self.setup()
+        root.title(f"{self.names[0]} vs {self.names[1]} - demo")
         self.new_game()
+
+    def setup(self):
+        pass
 
     def ms(self, x):
         return int(x * self.pace)
@@ -77,7 +85,7 @@ class Demo:
         self.turn = 0 if d1 > d2 else 1  # 0 = engine (ivory)
         self.first = (max(d1, d2), min(d1, d2))
         self.win = 0.5
-        self.caption = f"Opening roll {d1}-{d2}: {'bgengine' if self.turn == 0 else self.opp.name} moves first"
+        self.caption = f"Opening roll {d1}-{d2}: {self.names[self.turn]} moves first"
         self.white = self.b.copy() if self.turn == 0 else flip(self.b)
         self.dice = None
         self.draw()
@@ -96,15 +104,21 @@ class Demo:
         d1, d2 = self.dice
         b = self.b
         boards, moves = legal_moves(b, d1, d2)
-        if self.turn == 0:
+        if self.human and self.turn == 0 and len(boards) > 1:
+            return self.start_human(boards, moves)
+        if self.human and self.turn == 0:
+            after = boards[0]
+        elif self.turn == 0:
             c = self.engine.best_move(b, d1, d2, ply=self.ply)
             after = c.board
             self.win = float(c.probs[0])
         else:
             after = self.opp.choose(b, d1, d2)
+            if self.human:
+                self.win = 1.0 - float(getattr(self.opp, "last_win", 1.0 - self.win))
         i = next(k for k in range(len(boards)) if np.array_equal(boards[k], after))
         mv = moves[i]
-        name = "bgengine" if self.turn == 0 else self.opp.name
+        name = self.names[self.turn]
         self.caption = f"{name} rolls {d1}-{d2}:  {hit_marks(b, mv)}"
         self.after = after
         self.steps = [(int(mv[k, 0]), int(mv[k, 1])) for k in range(4) if mv[k, 0] >= 0]
@@ -161,7 +175,7 @@ class Demo:
         r = game_result(self.after)
         if r:
             self.score[self.turn] += r
-            name = "bgengine" if self.turn == 0 else self.opp.name
+            name = self.names[self.turn]
             kind = {1: "wins", 2: "wins a GAMMON", 3: "wins a BACKGAMMON"}[r]
             self.caption = f"{name} {kind}!  (+{r})"
             self.dice = None
@@ -241,18 +255,18 @@ class Demo:
         # top bar: names, score, win meter
         cv.create_rectangle(0, 0, W, TOPBAR, fill="#1a110a", outline="")
         self.checker(44, TOPBAR / 2, "w")
-        cv.create_text(84, TOPBAR / 2 - 10, text="bgengine", anchor="w", fill="white", font=("Segoe UI", self.fs(17), "bold"))
+        cv.create_text(84, TOPBAR / 2 - 10, text=self.names[0], anchor="w", fill="white", font=("Segoe UI", self.fs(17), "bold"))
         cv.create_text(84, TOPBAR / 2 + 14, text=f"score {self.score[0]}", anchor="w", fill="#bfb6a3",
                        font=("Segoe UI", self.fs(11)))
         self.checker(W - 44, TOPBAR / 2, "k")
-        cv.create_text(W - 84, TOPBAR / 2 - 10, text=self.opp.name, anchor="e", fill="white",
+        cv.create_text(W - 84, TOPBAR / 2 - 10, text=self.names[1], anchor="e", fill="white",
                        font=("Segoe UI", self.fs(17), "bold"))
         cv.create_text(W - 84, TOPBAR / 2 + 14, text=f"score {self.score[1]}", anchor="e", fill="#bfb6a3",
                        font=("Segoe UI", self.fs(11)))
         mx0, mx1, my = W / 2 - 240, W / 2 + 240, TOPBAR / 2 + 6
         cv.create_rectangle(mx0, my - 9, mx1, my + 9, fill="#2d2d2d", outline="#5a5a5a")
         cv.create_rectangle(mx0, my - 9, mx0 + (mx1 - mx0) * self.win, my + 9, fill="#f1ead8", outline="")
-        cv.create_text(W / 2, my - 24, text=f"bgengine winning chances  {100 * self.win:.0f}%", fill=GOLD,
+        cv.create_text(W / 2, my - 24, text=f"{self.meter_label()}  {100 * self.win:.0f}%", fill=GOLD,
                        font=("Segoe UI", self.fs(11), "bold"))
         # frame and felt
         cv.create_rectangle(FRAME - 6, TOPBAR + 8, BX0 + BW + TRAY + 26, H - BOT_CAP - 8, fill=WOOD, outline="#24150a",
@@ -298,6 +312,17 @@ class Demo:
             cx = BX0 + 9 * PW + BAR if self.mover == 0 else BX0 + 3 * PW
             self.die(cx - 40, BY0 + BH / 2, self.dice[0])
             self.die(cx + 40, BY0 + BH / 2, self.dice[1])
+        if self.sel is not None:
+            for t in self.targets:
+                if t == 0:
+                    x, y = BX0 + BW + TRAY / 2 + 6, BY0 + BH / 2
+                    cv.create_rectangle(x - 34, y - 60, x + 34, y + 60, outline=GOLD, width=4)
+                else:
+                    x, y = self.slot(t, "w", max(self.count(self.cur, t), 0))
+                    cv.create_oval(x - 14, y - 14, x + 14, y + 14, fill=GOLD, outline="#7a5a10", width=2)
+            n = self.count(self.cur, self.sel)
+            x, y = self.slot(("bar", "w"), "w", n - 1) if self.sel == 25 else self.slot(self.sel, "w", n - 1)
+            cv.create_oval(x - CH / 2 - 3, y - CH / 2 - 3, x + CH / 2 + 3, y + CH / 2 + 3, outline=GOLD, width=5)
         if self.flying:
             x, y, col = self.flying
             self.checker(x, y, col, lifted=True)
@@ -310,6 +335,9 @@ class Demo:
         if self.S < 1.0:
             cv.scale("all", 0, 0, self.S, self.S)
 
+    def meter_label(self):
+        return f"{self.names[0]} winning chances"
+
     def fs(self, n):
         return max(7, int(round(n * self.S)))
 
@@ -319,4 +347,179 @@ def main(opp="heuristic", games=3, pace=1.0, ply=1):
     root.configure(bg="#2b1a0e")
     root.geometry("+0+0")
     Demo(root, opp=opp, games=games, pace=pace, ply=ply)
+    root.mainloop()
+
+
+# ---------------------------------------------------------------------- human play
+def single_steps(b, d):
+    """Single-die moves for the player on roll: list of (src, dst, new_board); dst 0 = borne off."""
+    out = []
+    srcs = [25] if b[25] > 0 else [p for p in range(24, 0, -1) if b[p] > 0]
+    can_off = b[25] == 0 and not any(b[p] > 0 for p in range(7, 25))
+    high = max([p for p in range(1, 7) if b[p] > 0], default=0)
+    for src in srcs:
+        dst = src - d
+        nb = b.copy()
+        if dst >= 1:
+            if b[dst] < -1:
+                continue
+            nb[src] -= 1
+            if b[dst] == -1:
+                nb[dst] = 0
+                nb[0] += 1
+            nb[dst] += 1
+        else:
+            if not can_off or (dst < 0 and src != high):
+                continue
+            nb[src] -= 1
+            dst = 0
+        out.append((src, dst, nb))
+    return out
+
+
+def all_sequences(b, d1, d2, finals):
+    """Every step order that ends in one of the legal final boards."""
+    keys = {f.tobytes() for f in finals}
+    seqs = set()
+    orders = [[d1] * 4] if d1 == d2 else [[d1, d2], [d2, d1]]
+
+    def rec(cur, dice, path):
+        nxt = single_steps(cur, dice[0]) if dice else []
+        if not nxt:
+            if cur.tobytes() in keys:
+                seqs.add(tuple(path))
+            return
+        for src, dst, nb in nxt:
+            rec(nb, dice[1:], path + [(src, dst)])
+        if cur.tobytes() in keys:  # stopping early can be legal only if it is a legal final board
+            seqs.add(tuple(path))
+    for o in orders:
+        rec(b.copy(), o, [])
+    return [list(q) for q in seqs]
+
+
+class EngineOpponent:
+    def __init__(self, engine, ply):
+        self.engine, self.ply, self.name, self.last_win = engine, ply, "bgengine", 0.5
+
+    def choose(self, b, d1, d2):
+        c = self.engine.best_move(b, d1, d2, ply=self.ply)
+        self.last_win = float(c.probs[0])
+        return c.board
+
+
+class Play(Demo):
+    """You play the ivory checkers against the engine. Click a checker, then where it goes.
+    Right-click (or Backspace) undoes this turn's moves. After each of your moves the
+    caption says what the engine would have played and how much equity the difference costs."""
+
+    def setup(self):
+        self.human = True
+        self.names = ["You", "bgengine"]
+        self.opp = EngineOpponent(self.engine, self.ply)
+        self.waiting = False
+        self.games_left = 10 ** 6
+        self.cv.bind("<Button-1>", self.click)
+        self.cv.bind("<Button-3>", lambda e: self.undo())
+        self.root.bind("<BackSpace>", lambda e: self.undo())
+
+    def meter_label(self):
+        return "Your winning chances"
+
+    def start_human(self, boards, moves):
+        self.turn_start = self.b.copy()
+        self.cur = self.b.copy()
+        self.white = self.cur.copy()
+        self.h_boards, self.h_moves = boards, moves
+        self.seqs = all_sequences(self.b, *self.dice, boards)
+        self.played = []
+        self.sel, self.targets = None, []
+        self.waiting = True
+        self.caption = (f"You rolled {self.dice[0]}-{self.dice[1]}: click a checker, then where to move it  "
+                        f"(right-click = undo)")
+        self.draw()
+
+    def options(self):
+        k = len(self.played)
+        return {q[k] for q in self.seqs if len(q) > k and q[:k] == self.played}
+
+    def hit_point(self, e):
+        x, y = e.x / self.S, e.y / self.S
+        if x > BX0 + BW + 8:
+            return 0
+        bx = BX0 + 6 * PW
+        if bx <= x <= bx + BAR:
+            return 25
+        for p in range(1, 25):
+            if abs(x - _px(p)) < PW / 2 and ((p >= 13) == (y < BY0 + BH / 2)):
+                return p
+        return None
+
+    def click(self, e):
+        if not self.waiting:
+            return
+        p = self.hit_point(e)
+        opts = self.options()
+        if self.sel is not None and p in self.targets:
+            return self.apply((self.sel, p))
+        srcs = {s for s, _ in opts}
+        if p in srcs:
+            dsts = sorted({d for s, d in opts if s == p}, reverse=True)
+            if len(dsts) == 1:
+                return self.apply((p, dsts[0]))
+            self.sel, self.targets = p, dsts
+        else:
+            self.sel, self.targets = None, []
+        self.draw()
+
+    def apply(self, step):
+        src, dst = step
+        nb = self.cur.copy()
+        nb[src] -= 1
+        if dst >= 1:
+            if nb[dst] == -1:
+                nb[dst] = 0
+                nb[0] += 1
+            nb[dst] += 1
+        self.cur = nb
+        self.white = nb.copy()
+        self.played.append(step)
+        self.sel, self.targets = None, []
+        if not self.options():
+            self.finish()
+        else:
+            self.draw()
+
+    def undo(self):
+        if not self.waiting:
+            return
+        self.cur = self.turn_start.copy()
+        self.white = self.cur.copy()
+        self.played, self.sel, self.targets = [], None, []
+        self.draw()
+
+    def finish(self):
+        self.waiting = False
+        b, after = self.turn_start, self.cur
+        i = next(k for k in range(len(self.h_boards)) if np.array_equal(self.h_boards[k], after))
+        mine = hit_marks(b, self.h_moves[i])
+        cands = self.engine.analyze_move(b, *self.dice, ply=self.ply)
+        best = cands[0]
+        me = next((c for c in cands if np.array_equal(c.board, after)), None)
+        self.win = float(me.probs[0]) if me is not None else self.win
+        if me is None or np.array_equal(best.board, after):
+            verdict = "the engine agrees"
+        else:
+            verdict = f"engine prefers {best.text} (you lost {best.equity - me.equity:.3f})"
+        self.caption = f"You played {self.dice[0]}-{self.dice[1]}: {mine}  -  {verdict}"
+        self.after = after
+        self.draw()
+        self.root.after(1200, self.end_turn)
+
+
+def play_main(ply=1, pace=0.8):
+    root = tk.Tk()
+    root.configure(bg="#2b1a0e")
+    root.geometry("+0+0")
+    Play(root, opp="heuristic", games=1, pace=pace, ply=ply)
     root.mainloop()

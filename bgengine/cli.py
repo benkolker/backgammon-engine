@@ -193,7 +193,9 @@ def main(argv=None):
     p.add_argument("--opp", default="heuristic"); p.add_argument("--games", type=int, default=3)
     p.add_argument("--pace", type=float, default=1.0, help="2 = twice as slow")
     p.add_argument("--ply", type=int, default=1)
-    p.set_defaults(f=lambda a: __import__("bgengine.demo_view", fromlist=["main"]).main(a.opp, a.games, a.pace, a.ply))
+    p.add_argument("--you", action="store_true", help="you play the ivory checkers against the engine")
+    p.set_defaults(f=lambda a: (__import__("bgengine.demo_view", fromlist=["main"]).play_main(a.ply, a.pace) if a.you
+                                else __import__("bgengine.demo_view", fromlist=["main"]).main(a.opp, a.games, a.pace, a.ply)))
     p = sub.add_parser("serve", help="local JSON analysis API on 127.0.0.1 (see API.md)")
     p.add_argument("--model"); p.add_argument("--port", type=int, default=8765)
     p.add_argument("--no-bearoff", action="store_true")
