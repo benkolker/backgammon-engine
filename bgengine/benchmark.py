@@ -97,6 +97,26 @@ class SagePlayer:
         return bool(r.should_take)
 
 
+class NoisyPlayer:
+    """Simulated human: Open Sage static (XG "1ply") equities plus Gaussian noise of
+    standard deviation `sigma` (equity units), then the best noisy play is chosen.
+    Same idea as GNU Backgammon's noisy skill levels. spec 'human:SIGMA'."""
+    def __init__(self, spec, cubeful=False):
+        import bgsage
+        self.sigma = float(spec.partition(":")[2] or 0.04)
+        self.a = bgsage.BgBotAnalyzer(eval_level="1ply", cubeful=False, parallel_threads=1, filter_max_moves=999)
+        self.rng = np.random.default_rng()
+        self.name = f"human:{self.sigma:g}"
+        self.last_loss = 0.0
+
+    def choose(self, b, d1, d2):
+        ms = self.a.checker_play([int(x) for x in b], d1, d2).moves
+        eq = np.array([m.equity for m in ms])
+        i = int(np.argmax(eq + self.rng.normal(0, self.sigma, len(eq))))
+        self.last_loss = float(eq.max() - eq[i])
+        return np.array(ms[i].board, dtype=np.int8)
+
+
 class HybridPlayer:
     """Checker play from one player, cube decisions from another:
     spec 'CHECKER@CUBE', e.g. 'models/champion.npz:0@sage:1ply'."""
@@ -121,6 +141,8 @@ def make_player(spec, cubeful):
         return HybridPlayer(spec, cubeful)
     if spec in ("heuristic", "random"):
         return SimplePlayer(spec)
+    if spec.startswith("human"):
+        return NoisyPlayer(spec, cubeful)
     if spec.startswith("sage"):
         return SagePlayer(spec, cubeful)
     return EnginePlayer(spec, cubeful)
