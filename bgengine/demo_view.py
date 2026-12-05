@@ -49,6 +49,8 @@ class Demo:
         self.cv.pack()
         self.engine = Engine()
         self.opp = make_player(opp, False)
+        if opp.startswith("sage"):
+            self.opp.name = f"Open Sage ({self.opp.name.split(':')[1]})"
         self.games_left = games
         self.pace = pace
         self.ply = ply
