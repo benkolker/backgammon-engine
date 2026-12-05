@@ -1,0 +1,103 @@
+﻿  1. bgengine (X)           rolls 6-4: 24/18 13/9   (win 51%)
+  2. heuristic (O)          rolls 5-6: 6/1* 13/7*
+  3. bgengine (X)           rolls 4-5: bar/21 bar/20   (win 50%)
+  4. heuristic (O)          rolls 6-2: 7/1 6/4*
+  5. bgengine (X)           rolls 1-2: bar/23 6/5   (win 49%)
+  6. heuristic (O)          rolls 2-6: 4/2* 8/2
+  7. bgengine (X)           rolls 6-1: (no legal move)   (win 34%)
+  8. heuristic (O)          rolls 3-5: 8/5* 13/8
+  9. bgengine (X)           rolls 1-5: bar/20*   (win 40%)
+ 10. heuristic (O)          rolls 1-3: bar/24 8/5*
+ 11. bgengine (X)           rolls 5-2: bar/20*   (win 49%)
+ 12. heuristic (O)          rolls 3-2: bar/22 22/20*
+ 13. bgengine (X)           rolls 5-2: bar/20   (win 52%)
+ 14. heuristic (O)          rolls 6-3: 8/2 24/21
+ 15. bgengine (X)           rolls 3-4: bar/22 13/9   (win 62%)
+ 16. heuristic (O)          rolls 4-4: 24/20 13/9(3)
+ 17. bgengine (X)           rolls 4-6: 6/2 8/2   (win 59%)
+ 18. heuristic (O)          rolls 5-5: 9/4(2) 6/1 9/4
+ 19. bgengine (X)           rolls 5-4: 9/4* 8/4   (win 65%)
+ 20. heuristic (O)          rolls 3-6: bar/22 22/16*
+ 21. bgengine (X)           rolls 3-2: bar/22 8/6   (win 62%)
+ 22. heuristic (O)          rolls 6-1: 24/18 2/1
+ 23. bgengine (X)           rolls 6-4: 13/7* 13/9*   (win 70%)
+ 24. heuristic (O)          rolls 1-1: bar/24(2) 2/1(2)
+ 25. bgengine (X)           rolls 3-1: 13/10 10/9   (win 73%)
+ 26. heuristic (O)          rolls 1-4: 6/2 2/1
+ 27. bgengine (X)           rolls 6-3: 20/14 22/19*   (win 84%)
+ 28. heuristic (O)          rolls 5-6: bar/20 24/18*
+ 29. bgengine (X)           rolls 5-4: bar/20 20/16   (win 77%)
+ 30. heuristic (O)          rolls 3-4: 18/15 15/11*
+ 31. bgengine (X)           rolls 2-3: bar/22 16/14*   (win 81%)
+ 32. heuristic (O)          rolls 3-2: bar/22 24/22
+ 33. bgengine (X)           rolls 6-1: 22/16 20/19   (win 79%)
+ 34. heuristic (O)          rolls 1-2: 4/3* 3/1
+ 35. bgengine (X)           rolls 6-5: bar/20 19/13   (win 80%)
+ 36. heuristic (O)          rolls 6-2: 20/14 14/12*
+ 37. bgengine (X)           rolls 5-3: bar/20 16/13*   (win 82%)
+ 38. heuristic (O)          rolls 3-1: bar/22 4/3
+ 39. bgengine (X)           rolls 4-5: 13/9 20/15   (win 83%)
+ 40. heuristic (O)          rolls 4-1: 22/18 4/3
+ 41. bgengine (X)           rolls 4-2: 19/15 9/7*   (win 84%)
+ 42. heuristic (O)          rolls 6-6: (no legal move)
+ 43. bgengine (X)           rolls 2-4: 6/4 14/10   (win 84%)
+ 44. heuristic (O)          rolls 6-6: (no legal move)
+ 45. bgengine (X)           rolls 5-4: 15/10 15/11   (win 86%)
+ 46. heuristic (O)          rolls 1-5: bar/20 3/2
+ 47. bgengine (X)           rolls 3-1: 11/8 8/7   (win 88%)
+ 48. heuristic (O)          rolls 2-4: 3/1
+ 49. bgengine (X)           rolls 5-4: 20/15 15/11   (win 90%)
+ 50. heuristic (O)          rolls 4-6: 20/14* 14/10
+ 51. bgengine (X)           rolls 5-3: bar/22 6/1   (win 86%)
+ 52. heuristic (O)          rolls 4-4: 10/6 6/2
+ 53. bgengine (X)           rolls 1-1: 9/8 10/9(2) 9/8   (win 85%)
+ 54. heuristic (O)          rolls 4-3: (no legal move)
+ 55. bgengine (X)           rolls 4-2: 22/18 18/16   (win 86%)
+ 56. heuristic (O)          rolls 2-1: 22/20 2/1
+ 57. bgengine (X)           rolls 3-5: 4/1 8/3*   (win 90%)
+ 58. heuristic (O)          rolls 3-3: bar/22* 20/17* 20/17(2)
+ 59. bgengine (X)           rolls 4-6: bar/21 bar/19   (win 74%)
+ 60. heuristic (O)          rolls 3-4: 17/14 14/10
+ 61. bgengine (X)           rolls 3-4: 16/13 19/15*   (win 87%)
+ 62. heuristic (O)          rolls 3-4: bar/22 17/13
+ 63. bgengine (X)           rolls 4-5: 21/17 17/12*   (win 89%)
+ 64. heuristic (O)          rolls 6-1: (no legal move)
+ 65. bgengine (X)           rolls 4-3: 12/8* 9/6   (win 94%)
+ 66. heuristic (O)          rolls 3-2: bar/22
+ 67. bgengine (X)           rolls 1-3: 6/5 8/5   (win 95%)
+ 68. heuristic (O)          rolls 5-1: (no legal move)
+ 69. bgengine (X)           rolls 3-6: 7/4 15/9   (win 96%)
+ 70. heuristic (O)          rolls 6-2: (no legal move)
+ 71. bgengine (X)           rolls 1-5: 7/6 9/4   (win 96%)
+ 72. heuristic (O)          rolls 1-2: (no legal move)
+ 73. bgengine (X)           rolls 3-6: 9/6 13/7   (win 98%)
+ 74. heuristic (O)          rolls 1-4: (no legal move)
+ 75. bgengine (X)           rolls 4-1: 7/6 4/off   (win 98%)
+ 76. heuristic (O)          rolls 6-6: (no legal move)
+ 77. bgengine (X)           rolls 3-6: 4/1 6/off   (win 98%)
+ 78. heuristic (O)          rolls 4-6: (no legal move)
+ 79. bgengine (X)           rolls 6-4: 6/off 6/2   (win 99%)
+ 80. heuristic (O)          rolls 2-1: (no legal move)
+ 81. bgengine (X)           rolls 4-2: 6/2 6/4   (win 99%)
+ 82. heuristic (O)          rolls 5-6: bar/19 22/17
+ 83. bgengine (X)           rolls 2-4: 2/off 4/off   (win 100%)
+ 84. heuristic (O)          rolls 1-2: 2/1 19/17
+ 85. bgengine (X)           rolls 3-6: 5/2 5/off   (win 100%)
+ 86. heuristic (O)          rolls 6-4: 17/11 17/13
+ 87. bgengine (X)           rolls 4-4: 4/off(2) 2/off(2)   (win 100%)
+ 88. heuristic (O)          rolls 1-3: 11/10 13/10
+ 89. bgengine (X)           rolls 6-3: 2/off(2)   (win 100%)
+ 90. heuristic (O)          rolls 2-2: 10/8 8/6 10/8 8/6
+ 91. bgengine (X)           rolls 5-1: 1/off(2)   (win 100%)
+ 92. heuristic (O)          rolls 6-6: 22/16(2) 16/10(2)
+ 93. bgengine (X)           rolls 4-3: 1/off   (win 100%)
+
+Final position (X = bgengine):
+ 13  14  15  16  17  18  19  20  21  22  23  24
+  .   .  2O   .   .   .  2O   .   .   .   . 11O
+
+  .   .   .   .   .   .   .   .   .   .   .   .
+ 12  11  10   9   8   7   6   5   4   3   2   1
+bar: X=0 O=0   off: X=15 O=0   pips: X=0 O=43
+
+*** bgengine (X) wins a GAMMON (2 points) ***

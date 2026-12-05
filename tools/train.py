@@ -44,7 +44,7 @@ def main():
     ap.add_argument("--config", required=True)
     ap.add_argument("--max-games", type=int, default=None, help="override total games")
     args = ap.parse_args()
-    cfg = json.load(open(args.config))
+    cfg = json.load(open(args.config, encoding="utf-8-sig"))  # tolerate a BOM from Windows editors
     run_dir = cfg["run_dir"]
     os.makedirs(os.path.join(run_dir, "checkpoints"), exist_ok=True)
     total = args.max_games or cfg["total_games"]

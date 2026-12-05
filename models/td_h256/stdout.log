@@ -86,3 +86,23 @@
 {"event": "train", "games": 3950000, "alpha": 0.0024367571890687063, "games_per_s": 321.4, "moves_per_game": 54.4, "time": "2026-12-04T16:41:19"}
 {"event": "train", "games": 4000000, "alpha": 0.0024087686455901295, "games_per_s": 359.4, "moves_per_game": 53.9, "time": "2026-12-04T16:43:38"}
 {"event": "eval", "games": 4000000, "checkpoint": "models/td_h256\\checkpoints\\g004000000.npz", "vs_heuristic_ppg": 1.138, "vs_heuristic_ci": 0.03711249861673003, "vs_champion_ppg": 0.016575, "vs_champion_ci": 0.011748550470737152, "vs_champion_games": 40000, "promoted": true, "time": "2026-12-04T16:45:14"}
+Traceback (most recent call last):
+  File "C:\Users\ben\backgammon-engine\tools\train.py", line 108, in <module>
+    main()
+  File "C:\Users\ben\backgammon-engine\tools\train.py", line 47, in main
+    cfg = json.load(open(args.config))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ben\AppData\Local\Programs\Python\Python312\Lib\json\__init__.py", line 293, in load
+    return loads(fp.read(),
+           ^^^^^^^^^^^^^^^^
+  File "C:\Users\ben\AppData\Local\Programs\Python\Python312\Lib\json\__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ben\AppData\Local\Programs\Python\Python312\Lib\json\decoder.py", line 338, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ben\AppData\Local\Programs\Python\Python312\Lib\json\decoder.py", line 356, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+resuming from models/td_h256\latest.npz at 4000000 games
+{"event": "train", "games": 4050000, "alpha": 0.0023811015779522994, "games_per_s": 1186.8, "moves_per_game": 54.0, "time": "2026-12-05T17:35:26"}
