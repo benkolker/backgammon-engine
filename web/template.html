@@ -1,0 +1,191 @@
+<title>Backgammon vs Bot</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Backgammon">
+<meta name="theme-color" content="#12241c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion (game), calm club-table feel
+   IDEA a tournament board on green felt in a walnut case
+   PICTURE the board itself, full width, live
+   COLOUR felt green ground, walnut frame, cream and brick points, ivory vs onyx checkers, gold highlight
+   TYPE Archivo 800 for title/score + system text
+   LAYOUT one screen: slim title row with score, board, status line, dice + buttons; same order on phone */
+:root{color-scheme:dark;--bg:#12241c;--ink:#f3ecdc;--mute:#b9c4b6;--felt:#1f5a43;--wood:#5b3920;--wood2:#3e2614;--pa:#e8dbbe;--pb:#b4462f;--ivory:#f6f1e4;--onyx:#1f1c1a;--gold:#f2c14e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.app{max-width:620px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:10px;padding-block:max(10px,env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-bottom,0px));padding-left:max(3vw,10px,env(safe-area-inset-left,0px));padding-right:max(3vw,10px,env(safe-area-inset-right,0px))}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:800 26px/1.05 Archivo,system-ui,sans-serif;letter-spacing:-.02em;margin:0}
+.score{font:700 15px Archivo,system-ui,sans-serif;color:var(--mute);white-space:nowrap}
+.score b{color:var(--ink);font-size:18px}
+.board{width:100%;display:block;border-radius:10px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.status{min-height:44px;font-size:15px;color:var(--ink);display:flex;align-items:center;gap:10px}
+.status small{color:var(--mute);font-size:13px}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dice{display:flex;gap:8px;margin-right:auto}
+.die{width:44px;height:44px;border-radius:9px;background:var(--ivory);box-shadow:inset 0 -3px 0 #d6cdb8;position:relative}
+.die.used{opacity:.3}
+.die.bot{background:var(--onyx);box-shadow:inset 0 -3px 0 #000}
+.die i{position:absolute;width:8px;height:8px;border-radius:50%;background:var(--onyx);transform:translate(-50%,-50%)}
+.die.bot i{background:var(--ivory)}
+button{font:700 15px Archivo,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #3d6a55;background:#1b3a2d;color:var(--ink);cursor:pointer}
+button.go{background:var(--gold);color:#2a1d05;border-color:var(--gold)}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.foot{font-size:13px;color:var(--mute);margin-top:auto}
+</style>
+
+<div class="app">
+  <header><h1>Backgammon</h1><div class="score">You <b id="sY">0</b> &nbsp;·&nbsp; Bot <b id="sB">0</b></div></header>
+  <svg class="board" id="board" viewBox="0 0 404 350" role="img" aria-label="Backgammon board"></svg>
+  <div class="status" id="status">Loading…</div>
+  <div class="bar">
+    <div class="dice" id="dice"></div>
+    <button id="bUndo">Undo</button>
+    <button id="bHint">Hint</button>
+    <button id="bMain" class="go">Roll</button>
+  </div>
+  <div class="foot">You are ivory, moving from 24 down to 1 and bearing off at bottom right. Tap a checker, then where it goes. The bot is a small neural net trained by self-play (early version, cubeless). <a href="#" id="bNew" style="color:var(--gold)">New game</a></div>
+</div>
+
+<script>
+{
+// ---------------- engine (port of bgbot/board.py) ----------------
+const START=[0,0,0,0,0,5,0,3,0,0,0,0,5,0,0,0,0,0,0,0,0,0,0,2,0];
+const sum=a=>a.reduce((x,y)=>x+y,0);
+function sources(me,opp,die){
+  if(me[24]){const t=25-die;return opp[24-t]<2?[25]:[]}
+  const out=[];const home=sum(me.slice(6,25))===0;let hi=0;
+  if(home)for(let i=5;i>=0;i--)if(me[i]){hi=i+1;break}
+  for(let i=23;i>=0;i--){if(!me[i])continue;const p=i+1,t=p-die;
+    if(t>=1){if(opp[24-t]<2)out.push(p)}else if(home&&(t===0||p===hi))out.push(p)}
+  return out}
+function step(me,opp,src,die){me=me.slice();opp=opp.slice();me[src-1]--;const t=src-die;
+  if(t<=0)return[me,opp,0];me[t-1]++;const oi=24-t;if(opp[oi]===1){opp[oi]=0;opp[24]++}return[me,opp,t]}
+// every legal step sequence (not deduplicated): {steps:[[src,dst,die]],me,opp}
+function sequences(me,opp,d1,d2){
+  const orders=d1===d2?[[d1,d1,d1,d1]]:[[d1,d2],[d2,d1]];let best=0,res=[];
+  const rec=(m,o,rest,st)=>{let ext=false;
+    if(rest.length){const die=rest[0];for(const s of sources(m,o,die)){const[m2,o2,t]=step(m,o,s,die);ext=true;rec(m2,o2,rest.slice(1),st.concat([[s,t,die]]))}}
+    if(!ext){if(st.length<best)return;if(st.length>best){best=st.length;res=[]}res.push({steps:st,me:m,opp:o})}};
+  for(const ord of orders)rec(me,opp,ord,[]);
+  if(best===1&&d1!==d2){const big=Math.max(d1,d2);if(res.some(r=>r.steps[0][2]===big))res=res.filter(r=>r.steps[0][2]===big)}
+  return res}
+function uniqueFinals(seqs){const seen=new Map();for(const s of seqs){const k=s.me.join()+'|'+s.opp.join();if(!seen.has(k))seen.set(k,s)}return[...seen.values()]}
+function points(w,l){if(sum(l)<15)return 1;if(l[24]||l.slice(18,24).some(x=>x))return 3;return 2}
+// ---------------- net (port of bgbot/net.py) ----------------
+const WJ=__WEIGHTS__;
+function deq(t){const b=atob(t.d),a=new Float32Array(t.n);for(let i=0;i<t.n;i++){let v=b.charCodeAt(2*i)|(b.charCodeAt(2*i+1)<<8);if(v>32767)v-=65536;a[i]=v*t.s}return a}
+const W1=deq(WJ.W1),B1=deq(WJ.b1),W2=deq(WJ.W2),B2=deq(WJ.b2),H=B1.length;
+const sig=z=>1/(1+Math.exp(-z));
+function evaluate(me,opp){const x=new Float32Array(196);let k=0;
+  for(const s of[me,opp])for(let i=0;i<24;i++){const n=s[i];x[k++]=n>=1;x[k++]=n>=2;x[k++]=n>=3;x[k++]=Math.max(n-3,0)/2}
+  x[k++]=me[24]/2;x[k++]=opp[24]/2;x[k++]=(15-sum(me))/15;x[k++]=(15-sum(opp))/15;
+  const h=new Float32Array(H);for(let j=0;j<H;j++){let z=B1[j];for(let i=0;i<196;i++)if(x[i])z+=x[i]*W1[i*H+j];h[j]=sig(z)}
+  const o=[];for(let q=0;q<5;q++){let z=B2[q];for(let j=0;j<H;j++)z+=h[j]*W2[j*5+q];o.push(sig(z))}return o}
+const eqOf=o=>2*o[0]-1+o[1]-o[3]+o[2]-o[4];
+// best final for the side to move; returns {seq, eq}
+function bestMove(me,opp,d1,d2){const fin=uniqueFinals(sequences(me,opp,d1,d2));let best=null,be=-1e9;
+  for(const f of fin){let e;if(sum(f.me)===0)e=10;else e=-eqOf(evaluate(f.opp,f.me));if(e>be){be=e;best=f}}return{seq:best,eq:be}}
+const fmt=st=>st.length?st.map(([s,t])=>(s===25?'bar':s)+'/'+(t===0?'off':t)).join(' '):'no move';
+window.BG={sequences,uniqueFinals,bestMove,evaluate,START};
+
+// ---------------- game state ----------------
+const $=id=>document.getElementById(id);
+let S={me:START.slice(),opp:START.slice(),turn:'idle',dice:null,start:null,steps:[],sel:null,msg:'',score:[0,0],last:''};
+try{const sc=JSON.parse(localStorage.getItem('bg_score')||'null');if(sc)S.score=sc}catch(e){}
+let seqs=[];
+const saveScore=()=>{try{localStorage.setItem('bg_score',JSON.stringify(S.score))}catch(e){}};
+const roll=()=>[1+Math.floor(Math.random()*6),1+Math.floor(Math.random()*6)];
+
+function newGame(){let a,b;do{a=1+Math.floor(Math.random()*6);b=1+Math.floor(Math.random()*6)}while(a===b);
+  S.me=START.slice();S.opp=START.slice();S.last='';
+  if(a>b){S.msg=`Opening roll: you ${a}, bot ${b}. You start.`;beginHuman([a,b])}
+  else{S.msg=`Opening roll: you ${a}, bot ${b}. Bot starts.`;botTurn([b,a])}}
+function beginHuman(d){S.turn='human';S.dice=d;S.start={me:S.me,opp:S.opp};S.steps=[];S.sel=null;
+  seqs=sequences(S.me,S.opp,d[0],d[1]);if(!seqs[0].steps.length){S.msg=`You rolled ${d[0]}-${d[1]}: no legal move.`;S.turn='pass'}render()}
+function consistent(){const k=S.steps.length;return seqs.filter(q=>S.steps.every((s,i)=>q.steps[i][0]===s[0]&&q.steps[i][1]===s[1]&&q.steps[i][2]===s[2]))}
+function nextSteps(){const k=S.steps.length;const out=[];for(const q of consistent())if(q.steps.length>k)out.push(q.steps[k]);return out}
+function done(){const c=consistent();return c.length&&c[0].steps.length===S.steps.length}
+function tapPoint(p){ // p: 1..24, 25 = bar, 0 = off
+  if(S.turn!=='human'||done())return;const nx=nextSteps();
+  if(S.sel!==null){const m=nx.find(s=>s[0]===S.sel&&s[1]===p);
+    if(m){const[me,opp]=step(S.me,S.opp,m[0],m[2]);S.me=me;S.opp=opp;S.steps.push(m);S.sel=null;
+      if(!done()){const srcs=new Set(nextSteps().map(s=>s[0]));if(srcs.size===1)S.sel=[...srcs][0]}render();return}}
+  S.sel=nx.some(s=>s[0]===p)&&S.sel!==p?p:null;render()}
+function commit(){S.last=`You played ${fmt(S.steps)}.`;
+  if(sum(S.me)===0)return finish(true);botTurn(roll())}
+function botTurn(d){S.turn='bot';S.dice=d;S.sel=null;S.steps=[];render();
+  setTimeout(()=>{const{seq}=bestMove(S.opp,S.me,d[0],d[1]);S.opp=seq.opp;S.me=seq.me;
+    S.msg=`Bot rolled ${d[0]}-${d[1]} and played ${fmt(seq.steps)}.`;
+    if(sum(S.opp)===0)return finish(false);S.turn='idle';render()},650)}
+function finish(you){const pts=you?points(S.me,S.opp):points(S.opp,S.me);S.score[you?0:1]+=pts;saveScore();
+  const kind=['','a single game','a gammon','a backgammon'][pts];
+  S.msg=(you?`You win ${kind}`:`Bot wins ${kind}`)+` (${pts} pt${pts>1?'s':''}).`;S.turn='over';render()}
+function hint(){if(S.turn!=='human')return;const{seq}=bestMove(S.start.me,S.start.opp,S.dice[0],S.dice[1]);
+  S.msg=`Bot suggests: ${fmt(seq.steps)}`;render()}
+function undo(){if(S.turn!=='human')return;S.me=S.start.me;S.opp=S.start.opp;S.steps=[];S.sel=null;render()}
+
+// ---------------- drawing ----------------
+const X0=8,PW=28,BARW=24,TOP=17,BOT=333,PH=122,R=13.2,MID=(TOP+BOT)/2;
+const colOf=p=>p>=13?p-13:12-p; // top: 13..24 left->right; bottom: 12..1
+const xOf=p=>X0+colOf(p)*PW+(colOf(p)>=6?BARW:0)+PW/2;
+const isTop=p=>p>=13;
+function stack(x,top,n,cls,limit){let s='';const k=Math.min(n,5);
+  for(let i=0;i<k;i++){const y=top?TOP+R+1+i*2*R:BOT-R-1-i*2*R;s+=`<circle cx="${x}" cy="${y}" r="${R-.6}" class="${cls}"/>`}
+  if(n>5){const y=top?TOP+R+1+4*2*R:BOT-R-1-4*2*R;s+=`<text x="${x}" y="${y+4.5}" text-anchor="middle" class="n ${cls}n">${n}</text>`}return s}
+function render(){
+  const b=$('board');const nx=S.turn==='human'?nextSteps():[];
+  const srcs=new Set(nx.map(s=>s[0]));const dsts=new Set(S.sel!==null?nx.filter(s=>s[0]===S.sel).map(s=>s[1]):[]);
+  let g=`<defs><radialGradient id="iv" cx=".38" cy=".35"><stop offset="0" stop-color="#fffdf6"/><stop offset="1" stop-color="#e4dac3"/></radialGradient><radialGradient id="ox" cx=".38" cy=".35"><stop offset="0" stop-color="#4a4541"/><stop offset="1" stop-color="#141210"/></radialGradient></defs>
+  <style>.I{fill:url(#iv);stroke:#a99f88;stroke-width:1}.O{fill:url(#ox);stroke:#000;stroke-width:1}.n{font:800 12px Archivo,system-ui,sans-serif}.In{fill:#3a2c18}.On{fill:#f6f1e4}.lbl{font:600 9px system-ui,sans-serif;fill:#e6d3ad}</style>
+  <rect width="404" height="350" rx="10" fill="var(--wood)"/><rect x="${X0}" y="${TOP}" width="${12*PW+BARW}" height="${BOT-TOP}" fill="var(--felt)"/>
+  <rect x="${X0+6*PW}" y="${TOP}" width="${BARW}" height="${BOT-TOP}" fill="var(--wood2)"/>
+  <rect x="${X0+12*PW+BARW+4}" y="${TOP}" width="${404-X0-12*PW-BARW-12}" height="${BOT-TOP}" rx="3" fill="var(--wood2)"/>`;
+  for(let p=1;p<=24;p++){const x=xOf(p),t=isTop(p),c=(p%2)?'var(--pb)':'var(--pa)';
+    const y0=t?TOP:BOT,y1=t?TOP+PH:BOT-PH;g+=`<path d="M${x-PW/2+1} ${y0}L${x} ${y1}L${x+PW/2-1} ${y0}Z" fill="${c}"/>`;
+    if(dsts.has(p))g+=`<path d="M${x-PW/2+1} ${y0}L${x} ${y1}L${x+PW/2-1} ${y0}Z" fill="var(--gold)" opacity=".55"/>`;}
+  for(let p=1;p<=24;p++){const x=xOf(p),t=isTop(p),n=S.me[p-1],o=S.opp[24-p];
+    if(n)g+=stack(x,t,n,'I');if(o)g+=stack(x,t,o,'O');
+    if(srcs.has(p)){const k=Math.min(n,5)-1;const y=t?TOP+R+1+k*2*R:BOT-R-1-k*2*R;g+=`<circle cx="${x}" cy="${y}" r="${R+1.2}" fill="none" stroke="var(--gold)" stroke-width="${S.sel===p?3:1.4}"/>`}}
+  const bx=X0+6*PW+BARW/2;
+  for(let i=0;i<S.opp[24];i++)g+=`<circle cx="${bx}" cy="${MID-24-i*2*R}" r="${R-1.5}" class="O"/>`;
+  for(let i=0;i<S.me[24];i++)g+=`<circle cx="${bx}" cy="${MID+24+i*2*R}" r="${R-1.5}" class="I"/>`;
+  if(srcs.has(25))g+=`<circle cx="${bx}" cy="${MID+24}" r="${R+1}" fill="none" stroke="var(--gold)" stroke-width="${S.sel===25?3:1.4}"/>`;
+  const tx=X0+12*PW+BARW+4,tw=404-X0-12*PW-BARW-12,offMe=15-sum(S.me),offOpp=15-sum(S.opp);
+  for(let i=0;i<offOpp;i++)g+=`<rect x="${tx+3}" y="${TOP+4+i*7}" width="${tw-6}" height="6" rx="1.5" class="O"/>`;
+  for(let i=0;i<offMe;i++)g+=`<rect x="${tx+3}" y="${BOT-10-i*7}" width="${tw-6}" height="6" rx="1.5" class="I"/>`;
+  if(dsts.has(0))g+=`<rect x="${tx}" y="${MID}" width="${tw}" height="${BOT-MID}" rx="3" fill="var(--gold)" opacity=".5"/>`;
+  for(let p=1;p<=24;p++){const x=xOf(p);g+=`<text x="${x}" y="${isTop(p)?TOP-5:BOT+12}" text-anchor="middle" class="lbl">${p}</text>`}
+  // hit areas
+  for(let p=1;p<=24;p++){const x=xOf(p),t=isTop(p);g+=`<rect data-p="${p}" x="${x-PW/2}" y="${t?TOP:TOP+(BOT-TOP)/2}" width="${PW}" height="${(BOT-TOP)/2}" fill="transparent"/>`}
+  g+=`<rect data-p="25" x="${X0+6*PW}" y="${TOP}" width="${BARW}" height="${BOT-TOP}" fill="transparent"/><rect data-p="0" x="${tx}" y="${TOP}" width="${tw+4}" height="${BOT-TOP}" fill="transparent"/>`;
+  b.innerHTML=g;
+  // dice
+  const D=$('dice');const pip={1:[[50,50]],2:[[28,28],[72,72]],3:[[25,25],[50,50],[75,75]],4:[[28,28],[72,28],[28,72],[72,72]],5:[[26,26],[74,26],[50,50],[26,74],[74,74]],6:[[28,24],[72,24],[28,50],[72,50],[28,76],[72,76]]};
+  let dd='';if(S.dice&&S.turn!=='idle'&&S.turn!=='over'){let ds=S.dice[0]===S.dice[1]?[S.dice[0],S.dice[0],S.dice[0],S.dice[0]]:S.dice.slice();
+    const used=S.turn==='human'?(consistent()[0]||{steps:[]}).steps.slice(0,S.steps.length).map(s=>s[2]):[];
+    const u=used.slice();dd=ds.map(v=>{const k=u.indexOf(v);const isU=k>=0;if(isU)u.splice(k,1);
+      return`<div class="die${S.turn==='bot'?' bot':''}${isU?' used':''}" aria-label="${v}">${pip[v].map(([x,y])=>`<i style="left:${x}%;top:${y}%"></i>`).join('')}</div>`}).join('')}
+  D.innerHTML=dd;
+  // status + buttons
+  let st=S.msg;if(S.turn==='human')st=(S.msg?S.msg+' ':'')+(done()?'Tap Done to finish.':S.sel!==null?'Now tap where it goes.':'Your move: tap a checker.');
+  if(S.turn==='bot')st='Bot is thinking…';
+  $('status').innerHTML='';const sp=document.createElement('span');sp.textContent=st;$('status').append(sp);
+  if(S.last&&S.turn!=='human'){const sm=document.createElement('small');sm.textContent=S.last;$('status').append(sm)}
+  $('sY').textContent=S.score[0];$('sB').textContent=S.score[1];
+  const m=$('bMain');m.disabled=S.turn==='bot'||(S.turn==='human'&&!done());
+  m.textContent=S.turn==='human'?'Done':S.turn==='pass'?'OK':S.turn==='over'?'New game':'Roll';
+  $('bUndo').disabled=!(S.turn==='human'&&S.steps.length);$('bHint').disabled=S.turn!=='human';
+}
+$('board').addEventListener('click',e=>{const r=e.target.closest('[data-p]');if(r)tapPoint(+r.dataset.p)});
+$('bMain').onclick=()=>{if(S.turn==='human'&&done()){S.msg='';commit()}else if(S.turn==='pass'){S.last='You had no move.';botTurn(roll())}
+  else if(S.turn==='over')newGame();else if(S.turn==='idle'){S.msg='';beginHuman(roll())}};
+$('bUndo').onclick=undo;$('bHint').onclick=hint;
+$('bNew').onclick=e=>{e.preventDefault();newGame()};
+newGame();
+}
+</script>
