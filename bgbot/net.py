@@ -76,6 +76,20 @@ class Net:
         self.W1 -= lr * np.outer(x, gh)
         self.b1 -= lr * gh
 
+    def train_batch(self, X: np.ndarray, Y: np.ndarray, lr: float) -> float:
+        """One minibatch step (mean cross-entropy). Returns the batch loss."""
+        h = _sig(X @ self.W1 + self.b1)
+        out = _sig(h @ self.W2 + self.b2)
+        n = len(X)
+        g2 = (out - Y) / n
+        gh = (g2 @ self.W2.T) * h * (1 - h)
+        self.W2 -= lr * h.T @ g2
+        self.b2 -= lr * g2.sum(0)
+        self.W1 -= lr * X.T @ gh
+        self.b1 -= lr * gh.sum(0)
+        o = np.clip(out, 1e-6, 1 - 1e-6)
+        return float(-(Y * np.log(o) + (1 - Y) * np.log(1 - o)).mean())
+
     def evaluate(self, pos) -> np.ndarray:
         return self.forward(encode(np.array([pos], dtype=np.int16)))[0]
 
@@ -103,7 +117,23 @@ def rank_moves(net: Net, moves) -> tuple[np.ndarray, np.ndarray]:
     return -equity(outs), outs
 
 
-class NetBot:
+class CubeMixin:
+    """Cube decisions from the net's cubeless probabilities via Janowski."""
+
+    def _decision(self, pos, owner):
+        from .bots import is_contact
+        from .cube import decide, efficiency
+
+        return decide(self.net.evaluate(pos), owner, efficiency(not is_contact(pos)))
+
+    def offer_double(self, pos, cube, owner) -> bool:
+        return self._decision(pos, owner).should_double
+
+    def accept_double(self, pos, cube, owner) -> bool:
+        return self._decision(pos, owner).should_take
+
+
+class NetBot(CubeMixin):
     def __init__(self, net: Net, name: str = "net") -> None:
         self.net, self.name = net, name
 
@@ -167,7 +197,7 @@ def one_ply_equity(net: Net, after) -> float:
     return total
 
 
-class SearchBot:
+class SearchBot(CubeMixin):
     """1-ply search: rank all moves at 0-ply, keep the best ``keep`` within
     ``window`` equity, and re-rank those by :func:`one_ply_equity`."""
 

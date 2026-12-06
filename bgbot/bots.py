@@ -121,6 +121,22 @@ class GnubgBot:
                 return i
         raise RuntimeError(f"gnubg move {steps} not among our legal moves")
 
+    # --- cube (money play, no Jacoby, no beavers) ---
+    def _cf(self, pos, cube, owner):
+        from .cube import CENTER, ME
+        g_owner = -1 if owner == CENTER else (0 if owner == ME else 1)
+        ci = self._g.cube_info(cube, g_owner, 0, 0, (0, 0), 0, 0, 0, 0)
+        ec = self._g.eval_context(1, self.plies, 1, 1 if self.plies else 0, 0)
+        return self._g.cf_evaluate((pos[1], pos[0]), ci, ec)
+
+    def offer_double(self, pos, cube, owner) -> bool:
+        r = self._cf(pos, cube, owner)
+        return min(r[2], r[3]) > r[1]
+
+    def accept_double(self, pos, cube, owner) -> bool:
+        r = self._cf(pos, cube, owner)
+        return r[2] <= r[3]
+
 
 def make_bot(spec: str):
     """Build a bot: random, heuristic, gnubg0/1/2, net:<path.npz> (0-ply) or net1:<path.npz> (1-ply)."""
@@ -128,9 +144,14 @@ def make_bot(spec: str):
         return RandomBot()
     if spec == "heuristic":
         return HeuristicBot()
-    if spec.startswith(("net:", "net1:")):
+    if spec.startswith(("net:", "net1:", "netnc:")):
         from .net import Net, NetBot, SearchBot
         kind, path = spec.split(":", 1)
+        if kind == "netnc":   # same net, but never doubles and always takes
+            bot = NetBot(Net.load(path), name=f"net-nocube({path})")
+            bot.offer_double = lambda *a: False
+            bot.accept_double = lambda *a: True
+            return bot
         if kind == "net1":
             return SearchBot(Net.load(path), name=f"net1ply({path})")
         return NetBot(Net.load(path), name=f"net({path})")

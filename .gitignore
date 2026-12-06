@@ -7,3 +7,4 @@ venv/
 models/*/*.npz
 !models/best/*.npz
 colab_out/
+models/*/dataset.npz

@@ -33,7 +33,7 @@ def cmd_hint(args) -> None:
 def cmd_bench(args) -> None:
     from .bench import run, save
 
-    r = run(args.a, args.b, pairs=args.pairs, seed=args.seed, workers=args.workers)
+    r = run(args.a, args.b, pairs=args.pairs, seed=args.seed, workers=args.workers, cube=args.cube)
     print(r.summary())
     if not args.no_save:
         save(r)
@@ -112,6 +112,7 @@ def main(argv=None) -> None:
     b.add_argument("--seed", type=int, default=1)
     b.add_argument("--workers", type=int)
     b.add_argument("--no-save", action="store_true")
+    b.add_argument("--cube", action="store_true", help="money play with the doubling cube")
     b.set_defaults(fn=cmd_bench)
     pl = sub.add_parser("play", help="play against a bot in the terminal")
     pl.add_argument("--bot", default="heuristic")

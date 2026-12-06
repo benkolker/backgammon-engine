@@ -1,0 +1,12 @@
+{
+ "run": "dist_h80",
+ "positions": 500000,
+ "hidden": 80,
+ "epochs": 30,
+ "lr": 1.0,
+ "seed": 1,
+ "init": null,
+ "out": "models",
+ "started": "2026-12-06 01:29:23",
+ "kind": "distill"
+}

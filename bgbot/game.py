@@ -59,3 +59,54 @@ def play_game(bot0: Bot, bot1: Bot, rng: random.Random,
 
 
 __all__ = ["Bot", "GameRecord", "play_game", "opening_roll", "game_over"]
+
+
+@dataclass
+class CubeGameRecord:
+    points: int          # signed for seat 0, already multiplied by the cube
+    cube: int
+    passed: bool
+    plies: int
+
+
+def play_game_cube(bot0, bot1, rng: random.Random, start: Position = START,
+                   max_cube: int = 64, max_plies: int = 10_000) -> CubeGameRecord:
+    """One money game with the doubling cube (no Jacoby, no beavers).
+
+    Bots may define ``offer_double(pos, cube, owner)`` and
+    ``accept_double(pos, cube, owner)``. Both get the position from the side
+    on roll (the would-be doubler) and ``owner`` relative to that side
+    (cube.CENTER / ME / OPP) before the double. Bots without them never double
+    and always take.
+    """
+    from .cube import CENTER, ME, OPP
+
+    bots = (bot0, bot1)
+    seat, dice = opening_roll(rng)
+    pos, cube, owner_seat = start, 1, None       # owner_seat None = centred
+    plies = 0
+    first = True
+    while True:
+        if not first:
+            if cube < max_cube and owner_seat in (None, seat):
+                rel = CENTER if owner_seat is None else ME
+                offer = getattr(bots[seat], "offer_double", None)
+                if offer and offer(pos, cube, rel):
+                    accept = getattr(bots[seat ^ 1], "accept_double", None)
+                    if accept is not None and not accept(pos, cube, rel):
+                        return CubeGameRecord(cube if seat == 0 else -cube, cube, True, plies)
+                    cube *= 2
+                    owner_seat = seat ^ 1
+            dice = (rng.randint(1, 6), rng.randint(1, 6))
+        first = False
+        moves = legal_moves(pos, dice)
+        idx = bots[seat].choose(pos, dice, moves) if len(moves) > 1 else 0
+        _, after = moves[idx]
+        plies += 1
+        if sum(after[0]) == 0:
+            pts = result_points(after[0], after[1]) * cube
+            return CubeGameRecord(pts if seat == 0 else -pts, cube, False, plies)
+        if plies >= max_plies:
+            raise RuntimeError("game did not finish")
+        pos = swap(after)
+        seat ^= 1
