@@ -23,14 +23,14 @@ from .net import Net, encode
 
 
 def _gen(args) -> tuple[np.ndarray, np.ndarray]:
-    n, seed, eps = args
+    n, seed, eps, plies = args
     import gnubg
 
     from .bots import GnubgBot
 
     rng = random.Random(seed)
     bot = GnubgBot(0)
-    ec = gnubg.eval_context(0, 0, 1, 0, 0)
+    ec = gnubg.eval_context(0, plies, 1, 1 if plies else 0, 0)
     ci = gnubg.cube_info()
     pos_list, labels = [], []
     while len(pos_list) < n:
@@ -54,12 +54,34 @@ def _gen(args) -> tuple[np.ndarray, np.ndarray]:
     return X, np.array(labels, dtype=np.float32)
 
 
-def make_dataset(n: int, seed: int = 1, eps: float = 0.1, workers: int | None = None):
+def make_dataset(n: int, seed: int = 1, eps: float = 0.1, workers: int | None = None,
+                 plies: int = 0, chunk_dir: str | None = None, chunk: int = 50_000, log=print):
+    """Generate ``n`` labelled positions. With ``chunk_dir``, work is saved in
+    chunks of ``chunk`` positions and existing chunks are reused (resumable)."""
+    from pathlib import Path
+
     workers = workers or os.cpu_count() or 1
-    per = -(-n // workers)
+    chunk = min(chunk, n)
+    Xs, Ys = [], []
+    n_chunks = -(-n // chunk)
     with ProcessPoolExecutor(workers) as ex:
-        parts = list(ex.map(_gen, [(per, seed * 1000 + w, eps) for w in range(workers)]))
-    return np.concatenate([p[0] for p in parts])[:n], np.concatenate([p[1] for p in parts])[:n]
+        for c in range(n_chunks):
+            path = Path(chunk_dir) / f"p{plies}_s{seed}_c{c:04d}.npz" if chunk_dir else None
+            if path and path.exists():
+                z = np.load(path); Xs.append(z["X"]); Ys.append(z["Y"]); continue
+            t = time.time()
+            per = -(-chunk // workers)
+            parts = list(ex.map(_gen, [(per, seed * 100_000 + c * 100 + w, eps, plies)
+                                       for w in range(workers)]))
+            X = np.concatenate([p[0] for p in parts])[:chunk].astype(np.float16)
+            Y = np.concatenate([p[1] for p in parts])[:chunk]
+            if path:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                np.savez(path, X=X, Y=Y)
+            Xs.append(X); Ys.append(Y)
+            log(f"chunk {c + 1}/{n_chunks}: {len(X)} positions, {plies}-ply labels, "
+                f"{len(X) / (time.time() - t):.0f}/s")
+    return np.concatenate(Xs)[:n], np.concatenate(Ys)[:n]
 
 
 def fit(net: Net, X, Y, epochs: int = 10, lr: float = 0.5, batch: int = 128,

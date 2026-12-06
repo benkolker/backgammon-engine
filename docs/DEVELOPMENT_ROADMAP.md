@@ -10,15 +10,17 @@ Each phase ends with tests, a benchmark against the previous version, and a keep
 | 4. Bigger nets | PureTD-style MLP (200 inputs, [512,512,256,256]), contact/race split, checkpoints and held-out positions | Beats phase-2 net and gnubg 0-ply with CI excluding 0 |
 | 5. Search | 1- and 2-ply expectimax with pruning, position cache | Beats same net at 0-ply; time per move recorded |
 | 6. Bear-off databases | One-sided 15×6 and two-sided 6×6, exact | Matches gnubg bearoff equities |
-| 7. Cube and match play | Janowski cubeful equity, then learned cube; MET (Kazaross-XG2); Crawford, Jacoby, beavers | Cube error vs gnubg 2-ply on a held-out cube set |
+| 7a. Money cube (done) | Janowski cubeful equity; double/take/pass/too good; cube in games, benchmarks, phone app | Matches gnubg cube decisions given gnubg's probabilities (95.7% / 99.6%) |
+| 7b. Match play | MET, Crawford/post-Crawford, score-dependent gammon values; Jacoby and beavers for money | Cube error vs gnubg at sample scores |
+| 7c. Learned cube | Cubeful output trained directly (PureTD-style) | Beats Janowski cube head to head |
 | 8. Rollouts | Truncated, quasi-random, variance-reduced | Agreement with gnubg rollouts on benchmark positions |
 | 9. Package and API | Python package, JSON API, local analysis UI | Install from clean checkout passes tests |
 
 ## Backlog (ranked)
 
-1. TD self-play net (phase 2): the single biggest strength gain available.
-2. Rust move generator: unblocks training at the scale strong engines need.
-3. 1-ply search: cheap, well-proven strength gain once a net exists.
+1. Distill from gnubg 2-ply labels on Colab, then TD fine-tune: better probabilities improve both checker play and cube.
+2. Match play (7b).
+3. Rust move generator, for large-scale self-play.
 
 ## Where heavy jobs run
 

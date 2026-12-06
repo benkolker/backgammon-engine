@@ -10,7 +10,7 @@ out = ["# Benchmarks", "",
        "| Date | A | B | ppg (A) | ±95% | A wins | A gammons | B gammons | Games |",
        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
 for r in reversed(rows):
-    out.append(f"| {r['date']} | {r['a']} | {r['b']} | {r['ppg']:+.3f} | {r['ci95']:.3f} | "
+    out.append(f"| {r["date"]} | {r["a"]} | {r["b"]}{" (cube)" if r.get("cube") else ""} | {r['ppg']:+.3f} | {r['ci95']:.3f} | "
                f"{r['a_win_rate']:.1%} | {r['a_gammon_rate']:.1%} | {r['b_gammon_rate']:.1%} | {r['games']} |")
 Path("docs/BENCHMARKS.md").write_text("\n".join(out) + "\n")
 print("\n".join(out))
