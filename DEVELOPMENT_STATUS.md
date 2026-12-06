@@ -36,13 +36,15 @@ with `Get-Process python` before starting one.
 
 ## Current model
 
-* Default model: `models/champion.npz` = `models/td_h128/checkpoints/g004000000.npz`.
+* Default model: `models/champion.npz` = `models/td_h256/checkpoints/g010000000.npz` (promoted 2026-12-05,
+  +0.0123 ± 0.0039 ppg vs the 4 M h256 model over 300k games). Previous: `models/champion_h256_g4M.npz`.
 * Run `models/td_h128` (200-128-5, TD(0) sampled Bellman): **paused at 4.0 M
   games** (promotions shrinking to ~+0.01 ppg per 0.5 M). Resume with
   `tools/train.py --config configs/td_h128.json`.
 * Run `models/td_h256` (widened 200-256-5, initialised from the h128 4 M
-  champion with `tools/widen.py`, function-preserving): **running**, 4 M games
-  planned (`configs/td_h256_widened.json`).
+  champion with `tools/widen.py`, function-preserving): **finished at 10 M games**
+  (`configs/td_h256_widened.json`). Gains after 4 M were small (~+0.012 ppg over 6 M games):
+  sampled-target TD at this size has largely plateaued.
 
 ## Platform integration
 

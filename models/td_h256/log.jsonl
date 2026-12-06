@@ -110,3 +110,111 @@
 {"event": "eval", "games": 5000000, "checkpoint": "models/td_h256\\checkpoints\\g005000000.npz", "vs_heuristic_ppg": 1.14875, "vs_heuristic_ci": 0.037640605818094586, "vs_champion_ppg": 0.002775, "vs_champion_ci": 0.010248449414409966, "vs_champion_games": 40000, "promoted": false, "time": "2026-12-05T17:54:17"}
 {"event": "train", "games": 5050000, "alpha": 0.002, "games_per_s": 857.0, "moves_per_game": 54.0, "time": "2026-12-05T17:55:15"}
 {"event": "train", "games": 5100000, "alpha": 0.002, "games_per_s": 998.3, "moves_per_game": 54.1, "time": "2026-12-05T17:56:05"}
+{"event": "train", "games": 5150000, "alpha": 0.002, "games_per_s": 879.0, "moves_per_game": 54.1, "time": "2026-12-05T17:57:02"}
+{"event": "train", "games": 5200000, "alpha": 0.002, "games_per_s": 763.9, "moves_per_game": 54.1, "time": "2026-12-05T17:58:07"}
+{"event": "train", "games": 5250000, "alpha": 0.002, "games_per_s": 703.6, "moves_per_game": 54.0, "time": "2026-12-05T17:59:19"}
+{"event": "train", "games": 5300000, "alpha": 0.002, "games_per_s": 694.6, "moves_per_game": 53.9, "time": "2026-12-05T18:00:31"}
+{"event": "train", "games": 5350000, "alpha": 0.002, "games_per_s": 693.3, "moves_per_game": 54.2, "time": "2026-12-05T18:01:43"}
+{"event": "train", "games": 5400000, "alpha": 0.002, "games_per_s": 816.4, "moves_per_game": 54.0, "time": "2026-12-05T18:02:44"}
+{"event": "train", "games": 5450000, "alpha": 0.002, "games_per_s": 852.9, "moves_per_game": 54.0, "time": "2026-12-05T18:03:43"}
+{"event": "train", "games": 5500000, "alpha": 0.002, "games_per_s": 851.7, "moves_per_game": 54.1, "time": "2026-12-05T18:04:41"}
+{"event": "eval", "games": 5500000, "checkpoint": "models/td_h256\\checkpoints\\g005500000.npz", "vs_heuristic_ppg": 1.12925, "vs_heuristic_ci": 0.03702082017072361, "vs_champion_ppg": 0.0063, "vs_champion_ci": 0.011206701738379257, "vs_champion_games": 40000, "promoted": false, "time": "2026-12-05T18:05:22"}
+{"event": "train", "games": 5550000, "alpha": 0.002, "games_per_s": 939.3, "moves_per_game": 53.8, "time": "2026-12-05T18:06:16"}
+{"event": "train", "games": 5600000, "alpha": 0.002, "games_per_s": 886.3, "moves_per_game": 54.1, "time": "2026-12-05T18:07:12"}
+{"event": "train", "games": 5650000, "alpha": 0.002, "games_per_s": 879.4, "moves_per_game": 54.0, "time": "2026-12-05T18:08:09"}
+{"event": "train", "games": 5700000, "alpha": 0.002, "games_per_s": 910.8, "moves_per_game": 54.2, "time": "2026-12-05T18:09:04"}
+{"event": "train", "games": 5750000, "alpha": 0.002, "games_per_s": 975.6, "moves_per_game": 54.3, "time": "2026-12-05T18:09:55"}
+{"event": "train", "games": 5800000, "alpha": 0.002, "games_per_s": 996.3, "moves_per_game": 54.1, "time": "2026-12-05T18:10:45"}
+{"event": "train", "games": 5850000, "alpha": 0.002, "games_per_s": 962.3, "moves_per_game": 54.1, "time": "2026-12-05T18:11:37"}
+{"event": "train", "games": 5900000, "alpha": 0.002, "games_per_s": 1013.6, "moves_per_game": 54.0, "time": "2026-12-05T18:12:27"}
+{"event": "train", "games": 5950000, "alpha": 0.002, "games_per_s": 988.3, "moves_per_game": 54.0, "time": "2026-12-05T18:13:17"}
+{"event": "train", "games": 6000000, "alpha": 0.002, "games_per_s": 919.3, "moves_per_game": 54.2, "time": "2026-12-05T18:14:12"}
+{"event": "eval", "games": 6000000, "checkpoint": "models/td_h256\\checkpoints\\g006000000.npz", "vs_heuristic_ppg": 1.12225, "vs_heuristic_ci": 0.0375621922029525, "vs_champion_ppg": 0.00485, "vs_champion_ci": 0.010804088773002133, "vs_champion_games": 40000, "promoted": false, "time": "2026-12-05T18:14:53"}
+{"event": "train", "games": 6050000, "alpha": 0.002, "games_per_s": 869.7, "moves_per_game": 54.1, "time": "2026-12-05T18:15:50"}
+{"event": "train", "games": 6100000, "alpha": 0.002, "games_per_s": 896.1, "moves_per_game": 53.9, "time": "2026-12-05T18:16:46"}
+{"event": "train", "games": 6150000, "alpha": 0.002, "games_per_s": 879.5, "moves_per_game": 54.2, "time": "2026-12-05T18:17:43"}
+{"event": "train", "games": 6200000, "alpha": 0.002, "games_per_s": 739.4, "moves_per_game": 54.2, "time": "2026-12-05T18:18:50"}
+{"event": "train", "games": 6250000, "alpha": 0.002, "games_per_s": 883.3, "moves_per_game": 54.1, "time": "2026-12-05T18:19:47"}
+{"event": "train", "games": 6300000, "alpha": 0.002, "games_per_s": 771.7, "moves_per_game": 54.2, "time": "2026-12-05T18:20:52"}
+{"event": "train", "games": 6350000, "alpha": 0.002, "games_per_s": 861.9, "moves_per_game": 53.9, "time": "2026-12-05T18:21:50"}
+{"event": "train", "games": 6400000, "alpha": 0.002, "games_per_s": 842.1, "moves_per_game": 54.0, "time": "2026-12-05T18:22:49"}
+{"event": "train", "games": 6450000, "alpha": 0.002, "games_per_s": 943.7, "moves_per_game": 54.3, "time": "2026-12-05T18:23:42"}
+{"event": "train", "games": 6500000, "alpha": 0.002, "games_per_s": 971.3, "moves_per_game": 54.3, "time": "2026-12-05T18:24:34"}
+{"event": "eval", "games": 6500000, "checkpoint": "models/td_h256\\checkpoints\\g006500000.npz", "vs_heuristic_ppg": 1.16825, "vs_heuristic_ci": 0.036822967547707364, "vs_champion_ppg": -0.0023, "vs_champion_ci": 0.01138153815911291, "vs_champion_games": 40000, "promoted": false, "time": "2026-12-05T18:25:13"}
+{"event": "train", "games": 6550000, "alpha": 0.002, "games_per_s": 958.9, "moves_per_game": 54.2, "time": "2026-12-05T18:26:05"}
+{"event": "train", "games": 6600000, "alpha": 0.002, "games_per_s": 948.3, "moves_per_game": 54.2, "time": "2026-12-05T18:26:58"}
+{"event": "train", "games": 6650000, "alpha": 0.002, "games_per_s": 911.4, "moves_per_game": 54.1, "time": "2026-12-05T18:27:53"}
+{"event": "train", "games": 6700000, "alpha": 0.002, "games_per_s": 909.4, "moves_per_game": 54.0, "time": "2026-12-05T18:28:48"}
+{"event": "train", "games": 6750000, "alpha": 0.002, "games_per_s": 835.9, "moves_per_game": 54.0, "time": "2026-12-05T18:29:48"}
+{"event": "train", "games": 6800000, "alpha": 0.002, "games_per_s": 685.6, "moves_per_game": 54.2, "time": "2026-12-05T18:31:01"}
+{"event": "train", "games": 6850000, "alpha": 0.002, "games_per_s": 711.1, "moves_per_game": 53.9, "time": "2026-12-05T18:32:11"}
+{"event": "train", "games": 6900000, "alpha": 0.002, "games_per_s": 684.0, "moves_per_game": 54.1, "time": "2026-12-05T18:33:24"}
+{"event": "train", "games": 6950000, "alpha": 0.002, "games_per_s": 787.7, "moves_per_game": 54.1, "time": "2026-12-05T18:34:28"}
+{"event": "train", "games": 7000000, "alpha": 0.002, "games_per_s": 923.5, "moves_per_game": 54.2, "time": "2026-12-05T18:35:22"}
+{"event": "eval", "games": 7000000, "checkpoint": "models/td_h256\\checkpoints\\g007000000.npz", "vs_heuristic_ppg": 1.1305, "vs_heuristic_ci": 0.03632121571692745, "vs_champion_ppg": 0.005925, "vs_champion_ci": 0.010797205235318751, "vs_champion_games": 40000, "promoted": false, "time": "2026-12-05T18:36:11"}
+{"event": "train", "games": 7050000, "alpha": 0.002, "games_per_s": 667.7, "moves_per_game": 54.2, "time": "2026-12-05T18:37:26"}
+{"event": "train", "games": 7100000, "alpha": 0.002, "games_per_s": 669.3, "moves_per_game": 54.0, "time": "2026-12-05T18:38:40"}
+{"event": "train", "games": 7150000, "alpha": 0.002, "games_per_s": 677.8, "moves_per_game": 53.9, "time": "2026-12-05T18:39:54"}
+{"event": "train", "games": 7200000, "alpha": 0.002, "games_per_s": 675.8, "moves_per_game": 54.1, "time": "2026-12-05T18:41:08"}
+{"event": "train", "games": 7250000, "alpha": 0.002, "games_per_s": 677.6, "moves_per_game": 54.0, "time": "2026-12-05T18:42:22"}
+{"event": "train", "games": 7300000, "alpha": 0.002, "games_per_s": 679.6, "moves_per_game": 54.1, "time": "2026-12-05T18:43:36"}
+{"event": "train", "games": 7350000, "alpha": 0.002, "games_per_s": 684.3, "moves_per_game": 54.0, "time": "2026-12-05T18:44:49"}
+{"event": "train", "games": 7400000, "alpha": 0.002, "games_per_s": 678.5, "moves_per_game": 54.2, "time": "2026-12-05T18:46:02"}
+{"event": "train", "games": 7450000, "alpha": 0.002, "games_per_s": 680.2, "moves_per_game": 54.2, "time": "2026-12-05T18:47:16"}
+{"event": "train", "games": 7500000, "alpha": 0.002, "games_per_s": 683.9, "moves_per_game": 54.2, "time": "2026-12-05T18:48:29"}
+{"event": "eval", "games": 7500000, "checkpoint": "models/td_h256\\checkpoints\\g007500000.npz", "vs_heuristic_ppg": 1.1405, "vs_heuristic_ci": 0.0372108512604289, "vs_champion_ppg": 0.002375, "vs_champion_ci": 0.011524203569537705, "vs_champion_games": 40000, "promoted": false, "time": "2026-12-05T18:49:19"}
+{"event": "train", "games": 7550000, "alpha": 0.002, "games_per_s": 678.9, "moves_per_game": 54.1, "time": "2026-12-05T18:50:32"}
+{"event": "train", "games": 7600000, "alpha": 0.002, "games_per_s": 681.3, "moves_per_game": 54.0, "time": "2026-12-05T18:51:46"}
+{"event": "train", "games": 7650000, "alpha": 0.002, "games_per_s": 688.0, "moves_per_game": 54.0, "time": "2026-12-05T18:52:59"}
+{"event": "train", "games": 7700000, "alpha": 0.002, "games_per_s": 682.3, "moves_per_game": 54.1, "time": "2026-12-05T18:54:12"}
+{"event": "train", "games": 7750000, "alpha": 0.002, "games_per_s": 683.9, "moves_per_game": 54.0, "time": "2026-12-05T18:55:25"}
+{"event": "train", "games": 7800000, "alpha": 0.002, "games_per_s": 675.8, "moves_per_game": 54.0, "time": "2026-12-05T18:56:39"}
+{"event": "train", "games": 7850000, "alpha": 0.002, "games_per_s": 687.3, "moves_per_game": 54.1, "time": "2026-12-05T18:57:52"}
+{"event": "train", "games": 7900000, "alpha": 0.002, "games_per_s": 678.4, "moves_per_game": 54.0, "time": "2026-12-05T18:59:05"}
+{"event": "train", "games": 7950000, "alpha": 0.002, "games_per_s": 676.4, "moves_per_game": 54.2, "time": "2026-12-05T19:00:19"}
+{"event": "train", "games": 8000000, "alpha": 0.002, "games_per_s": 680.3, "moves_per_game": 54.2, "time": "2026-12-05T19:01:33"}
+{"event": "eval", "games": 8000000, "checkpoint": "models/td_h256\\checkpoints\\g008000000.npz", "vs_heuristic_ppg": 1.14675, "vs_heuristic_ci": 0.037840239605698954, "vs_champion_ppg": 0.008225, "vs_champion_ci": 0.011323799101417089, "vs_champion_games": 40000, "promoted": false, "time": "2026-12-05T19:02:22"}
+{"event": "train", "games": 8050000, "alpha": 0.002, "games_per_s": 677.8, "moves_per_game": 54.1, "time": "2026-12-05T19:03:36"}
+{"event": "train", "games": 8100000, "alpha": 0.002, "games_per_s": 677.1, "moves_per_game": 54.4, "time": "2026-12-05T19:04:50"}
+{"event": "train", "games": 8150000, "alpha": 0.002, "games_per_s": 683.4, "moves_per_game": 54.1, "time": "2026-12-05T19:06:03"}
+{"event": "train", "games": 8200000, "alpha": 0.002, "games_per_s": 676.4, "moves_per_game": 54.0, "time": "2026-12-05T19:07:17"}
+{"event": "train", "games": 8250000, "alpha": 0.002, "games_per_s": 685.8, "moves_per_game": 54.0, "time": "2026-12-05T19:08:30"}
+{"event": "train", "games": 8300000, "alpha": 0.002, "games_per_s": 685.7, "moves_per_game": 54.1, "time": "2026-12-05T19:09:43"}
+{"event": "train", "games": 8350000, "alpha": 0.002, "games_per_s": 693.6, "moves_per_game": 53.9, "time": "2026-12-05T19:10:55"}
+{"event": "train", "games": 8400000, "alpha": 0.002, "games_per_s": 689.2, "moves_per_game": 53.9, "time": "2026-12-05T19:12:08"}
+{"event": "train", "games": 8450000, "alpha": 0.002, "games_per_s": 687.4, "moves_per_game": 54.0, "time": "2026-12-05T19:13:20"}
+{"event": "train", "games": 8500000, "alpha": 0.002, "games_per_s": 691.3, "moves_per_game": 54.1, "time": "2026-12-05T19:14:33"}
+{"event": "eval", "games": 8500000, "checkpoint": "models/td_h256\\checkpoints\\g008500000.npz", "vs_heuristic_ppg": 1.12525, "vs_heuristic_ci": 0.03745992061892801, "vs_champion_ppg": 0.0049, "vs_champion_ci": 0.011452256103829208, "vs_champion_games": 40000, "promoted": false, "time": "2026-12-05T19:15:22"}
+{"event": "train", "games": 8550000, "alpha": 0.002, "games_per_s": 680.5, "moves_per_game": 54.0, "time": "2026-12-05T19:16:36"}
+{"event": "train", "games": 8600000, "alpha": 0.002, "games_per_s": 683.3, "moves_per_game": 54.0, "time": "2026-12-05T19:17:49"}
+{"event": "train", "games": 8650000, "alpha": 0.002, "games_per_s": 686.2, "moves_per_game": 54.0, "time": "2026-12-05T19:19:02"}
+{"event": "train", "games": 8700000, "alpha": 0.002, "games_per_s": 689.0, "moves_per_game": 54.1, "time": "2026-12-05T19:20:14"}
+{"event": "train", "games": 8750000, "alpha": 0.002, "games_per_s": 687.9, "moves_per_game": 54.0, "time": "2026-12-05T19:21:27"}
+{"event": "train", "games": 8800000, "alpha": 0.002, "games_per_s": 689.3, "moves_per_game": 54.3, "time": "2026-12-05T19:22:40"}
+{"event": "train", "games": 8850000, "alpha": 0.002, "games_per_s": 686.8, "moves_per_game": 54.2, "time": "2026-12-05T19:23:52"}
+{"event": "train", "games": 8900000, "alpha": 0.002, "games_per_s": 674.8, "moves_per_game": 54.1, "time": "2026-12-05T19:25:06"}
+{"event": "train", "games": 8950000, "alpha": 0.002, "games_per_s": 689.4, "moves_per_game": 54.0, "time": "2026-12-05T19:26:19"}
+{"event": "train", "games": 9000000, "alpha": 0.002, "games_per_s": 677.3, "moves_per_game": 54.2, "time": "2026-12-05T19:27:33"}
+{"event": "eval", "games": 9000000, "checkpoint": "models/td_h256\\checkpoints\\g009000000.npz", "vs_heuristic_ppg": 1.153, "vs_heuristic_ci": 0.03739326036547736, "vs_champion_ppg": 0.006525, "vs_champion_ci": 0.011770048758452058, "vs_champion_games": 40000, "promoted": false, "time": "2026-12-05T19:28:23"}
+{"event": "train", "games": 9050000, "alpha": 0.002, "games_per_s": 673.1, "moves_per_game": 54.4, "time": "2026-12-05T19:29:37"}
+{"event": "train", "games": 9100000, "alpha": 0.002, "games_per_s": 690.1, "moves_per_game": 54.1, "time": "2026-12-05T19:30:50"}
+{"event": "train", "games": 9150000, "alpha": 0.002, "games_per_s": 682.7, "moves_per_game": 54.1, "time": "2026-12-05T19:32:03"}
+{"event": "train", "games": 9200000, "alpha": 0.002, "games_per_s": 684.4, "moves_per_game": 54.1, "time": "2026-12-05T19:33:16"}
+{"event": "train", "games": 9250000, "alpha": 0.002, "games_per_s": 685.6, "moves_per_game": 54.0, "time": "2026-12-05T19:34:29"}
+{"event": "train", "games": 9300000, "alpha": 0.002, "games_per_s": 592.9, "moves_per_game": 54.0, "time": "2026-12-05T19:35:53"}
+{"event": "train", "games": 9350000, "alpha": 0.002, "games_per_s": 497.4, "moves_per_game": 54.0, "time": "2026-12-05T19:37:34"}
+{"event": "train", "games": 9400000, "alpha": 0.002, "games_per_s": 565.2, "moves_per_game": 54.1, "time": "2026-12-05T19:39:02"}
+{"event": "train", "games": 9450000, "alpha": 0.002, "games_per_s": 652.7, "moves_per_game": 54.3, "time": "2026-12-05T19:40:19"}
+{"event": "train", "games": 9500000, "alpha": 0.002, "games_per_s": 910.2, "moves_per_game": 54.1, "time": "2026-12-05T19:41:14"}
+{"event": "eval", "games": 9500000, "checkpoint": "models/td_h256\\checkpoints\\g009500000.npz", "vs_heuristic_ppg": 1.148, "vs_heuristic_ci": 0.037296902368201185, "vs_champion_ppg": 0.00795, "vs_champion_ci": 0.01182513821308182, "vs_champion_games": 40000, "promoted": false, "time": "2026-12-05T19:41:57"}
+{"event": "train", "games": 9550000, "alpha": 0.002, "games_per_s": 936.1, "moves_per_game": 54.1, "time": "2026-12-05T19:42:51"}
+{"event": "train", "games": 9600000, "alpha": 0.002, "games_per_s": 583.1, "moves_per_game": 54.3, "time": "2026-12-05T19:44:17"}
+{"event": "train", "games": 9650000, "alpha": 0.002, "games_per_s": 780.9, "moves_per_game": 54.2, "time": "2026-12-05T19:45:21"}
+{"event": "train", "games": 9700000, "alpha": 0.002, "games_per_s": 641.0, "moves_per_game": 54.2, "time": "2026-12-05T19:46:39"}
+{"event": "train", "games": 9750000, "alpha": 0.002, "games_per_s": 820.3, "moves_per_game": 54.1, "time": "2026-12-05T19:47:40"}
+{"event": "train", "games": 9800000, "alpha": 0.002, "games_per_s": 889.9, "moves_per_game": 54.0, "time": "2026-12-05T19:48:36"}
+{"event": "train", "games": 9850000, "alpha": 0.002, "games_per_s": 879.3, "moves_per_game": 54.1, "time": "2026-12-05T19:49:33"}
+{"event": "train", "games": 9900000, "alpha": 0.002, "games_per_s": 858.4, "moves_per_game": 53.7, "time": "2026-12-05T19:50:31"}
+{"event": "train", "games": 9950000, "alpha": 0.002, "games_per_s": 893.6, "moves_per_game": 53.8, "time": "2026-12-05T19:51:27"}
+{"event": "train", "games": 10000000, "alpha": 0.002, "games_per_s": 874.4, "moves_per_game": 54.0, "time": "2026-12-05T19:52:24"}
+{"event": "eval", "games": 10000000, "checkpoint": "models/td_h256\\checkpoints\\g010000000.npz", "vs_heuristic_ppg": 1.16025, "vs_heuristic_ci": 0.03591484615081928, "vs_champion_ppg": 0.0087, "vs_champion_ci": 0.010647814529870113, "vs_champion_games": 40000, "promoted": false, "time": "2026-12-05T19:53:08"}
