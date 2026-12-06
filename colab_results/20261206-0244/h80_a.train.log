@@ -1,0 +1,9 @@
+snapshot g0010000  lr 0.1000
+snapshot g0020000  lr 0.0996
+snapshot g0030000  lr 0.0992
+snapshot g0040000  lr 0.0988
+snapshot g0050000  lr 0.0984
+snapshot g0060000  lr 0.0980
+snapshot g0070000  lr 0.0976
+snapshot g0080000  lr 0.0972
+time budget reached at 80000 games
