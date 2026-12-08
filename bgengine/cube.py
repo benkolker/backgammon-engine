@@ -19,8 +19,10 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from .board import is_contact, pip_counts
+from .met import MAXN
 
 CENTER, ME, OPP = 0, 1, 2
+MAX_MATCH = MAXN
 
 
 @dataclass
@@ -36,6 +38,17 @@ class CubeState:
     opp_away: int = 0
     crawford: bool = False       # this game is the Crawford game
     post_crawford: bool = False
+
+    def __post_init__(self):
+        if self.value < 1 or self.value & (self.value - 1):
+            raise ValueError("cube value must be 1, 2, 4, ...")
+        if self.owner not in (CENTER, ME, OPP):
+            raise ValueError("unknown cube owner")
+        if self.match_length:
+            if not 1 <= self.match_length <= MAX_MATCH:
+                raise ValueError(f"match length must be 1 to {MAX_MATCH}")
+            if not (1 <= self.my_away <= self.match_length and 1 <= self.opp_away <= self.match_length):
+                raise ValueError("match score must be below the match length")
 
     @property
     def is_match(self):
@@ -61,20 +74,25 @@ def _wl(p):
     return W, L
 
 
-def money_cubeful(p, owner, x):
-    """Janowski cubeful equity (normalised to cube=1) for the player on roll."""
+def money_cubeful(p, owner, x, jacoby=False):
+    """Janowski cubeful equity (normalised to cube=1) for the player on roll.
+
+    With the Jacoby rule and a centred cube, gammons count only after a double:
+    the dead-cube part has none, and a game that ends or is passed without the
+    cube moving is worth 1 (take and cash points still see the gammon rates)."""
     W, L = _wl(p)
     pw = p[0]
-    dead = pw * (W + L) - L
+    jacoby = jacoby and owner == CENTER
+    dead = 2 * pw - 1 if jacoby else pw * (W + L) - L
     tp = (L - 0.5) / (W + L + 0.5)
     cp = (L + 1.0) / (W + L + 0.5)
     if owner == CENTER:
         if pw <= tp:
-            live = -L + (-1.0 + L) * pw / tp
+            live = -1.0 if jacoby else -L + (-1.0 + L) * pw / tp
         elif pw < cp:
             live = -1.0 + 2.0 * (pw - tp) / (cp - tp)
         else:
-            live = 1.0 + (W - 1.0) * (pw - cp) / (1.0 - cp)
+            live = 1.0 if jacoby else 1.0 + (W - 1.0) * (pw - cp) / (1.0 - cp)
     elif owner == ME:
         # only I can double: I cash at cp; below that no opponent cube threat
         if pw < cp:
@@ -134,12 +152,7 @@ def can_double(cs: CubeState):
 def money_decision(p, cs: CubeState, x):
     v = cs.value
     pj = np.array(p, dtype=float)
-    if cs.jacoby and cs.owner == CENTER:
-        # gammons do not count while the cube is centred
-        nd_p = pj.copy(); nd_p[1:] = 0.0
-    else:
-        nd_p = pj
-    nd = v * money_cubeful(nd_p, cs.owner, x)
+    nd = v * money_cubeful(pj, cs.owner, x, cs.jacoby)
     dt = 2 * v * money_cubeful(pj, OPP, x)
     dp = float(v)
     take = dt < dp

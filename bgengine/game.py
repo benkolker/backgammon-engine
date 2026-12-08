@@ -9,9 +9,9 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from .board import start_position, flip
-from .cube import CubeState, CENTER, ME, OPP
+from .cube import CubeState, CENTER, ME, OPP, MAX_MATCH
 from .movegen import legal_moves
-from .rules import game_result
+from .rules import game_result, check_dice, points_won
 
 
 @dataclass
@@ -21,6 +21,12 @@ class MatchState:
     crawford_used: bool = False
     jacoby: bool = True             # money only
     beavers: bool = False           # money only
+
+    def __post_init__(self):
+        if not 0 <= self.length <= MAX_MATCH:
+            raise ValueError(f"match length must be 0 (money) to {MAX_MATCH}")
+        if len(self.score) != 2 or min(self.score) < 0:
+            raise ValueError("score must be two non-negative numbers")
 
     def away(self, p):
         return self.length - self.score[p]
@@ -93,12 +99,17 @@ class Game:
             return False
         return self.cube_value < 64
 
+    def may_beaver(self):
+        return self.match.length == 0 and self.match.beavers and self.cube_value * 4 <= 64
+
     # ------------------------------------------------------------------ actions
     def roll(self, dice=None):
         assert self.winner is None and self.dice is None and not self.pending_double
         if dice is None:
             dice = (self.rng.randint(1, 6), self.rng.randint(1, 6))
-        self.dice = tuple(dice)
+        d1, d2 = dice
+        check_dice(d1, d2)
+        self.dice = (int(d1), int(d2))
         self.history.append((self.turn, "roll", self.dice))
         return self.dice
 
@@ -139,26 +150,31 @@ class Game:
         assert self.pending_double
         self.pending_double = False
         self.history.append((1 - self.turn, "drop", self.cube_value))
-        self._finish(self.turn, 1, dropped=True)
+        self._finish(self.turn, 1)
 
     def beaver(self):
         """Money only: take and immediately redouble, keeping the cube."""
-        assert self.pending_double and self.match.beavers and self.match.length == 0
+        assert self.pending_double and self.may_beaver()
         self.take()
         self.cube_value *= 2
         self.history.append((1 - self.turn, "beaver", self.cube_value))
 
     def resign(self, player, kind=1):
-        self._finish(1 - player, kind, dropped=True)
+        """An accepted resignation: `player` gives up a single (1), gammon (2) or backgammon (3).
 
-    def _finish(self, winner, kind, dropped=False):
+        Jacoby applies as to a played-out game. gnubg 1.08.003 differs here: it
+        scores a resigned gammon as 2 under Jacoby (a played-out one as 1)."""
+        if self.winner is not None or player not in (0, 1) or kind not in (1, 2, 3):
+            raise ValueError("cannot resign like that")
+        self.pending_double = False
+        self.history.append((player, "resign", kind))
+        self._finish(1 - player, kind)
+
+    def _finish(self, winner, kind):
         m = self.match
-        k = kind
-        if m.length == 0 and m.jacoby and not self.cube_turned and not dropped:
-            k = 1
         self.winner = winner
         self.result_kind = kind
-        self.points = k * self.cube_value
+        self.points = points_won(kind, self.cube_value, m.length == 0 and m.jacoby, self.cube_turned)
         self.history.append((winner, "win", (kind, self.points)))
         if m.length:
             was_crawford = self.crawford

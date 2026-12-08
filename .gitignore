@@ -10,3 +10,6 @@ logs/
 bgengine_colab.zip
 data/expert/
 models/*/state.npz
+games/
+snapshots/
+data/*.pkl

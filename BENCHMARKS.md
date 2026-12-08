@@ -1,5 +1,26 @@
 # Benchmarks
 
+## 2026-12-08: Stage 2 decision changes (model F unchanged)
+
+New decisions against the previous ones, same network, 0-ply, paired dice with
+seats swapped, 95% intervals. Records: logs/stage2.jsonl, script:
+logs/stage2_bench_script.py.
+
+| Change | Result | Games, seeds | Verdict |
+|---|---|---|---|
+| Jacoby-aware checker play and double decision | +0.035 ± 0.011 points per game (money, Jacoby) | 100,000, 900000-949999 | better |
+| Tie-break by money equity at match scores | 50.02% ± 0.06% of 1-point matches | 30,000, 900000-914999 | no measurable difference |
+
+The "old" player restores cubeless checker play and the old centred-cube double
+rule. Take decisions are identical for both players.
+
+Jacoby no-double equity against gnubg 1.08.003 0-ply on 1,500 positions (both
+formulas fed gnubg's probabilities): mean error 0.049 before, 0.016 after
+(825 positions with over 20% gammons: 0.070, 0.018).
+
+Speed of F after Stage 2: 0-ply 0.35 ms, 1-ply 2.5 ms, 2-ply 0.38 s per
+decision, peak 179 MB (single run; earlier 0.27 ms, 2.5 ms, 0.2-0.35 s).
+
 ## 2026-12-07/08: expert distillation (current results)
 
 **Current champion: model F** (`models/champion.npz`, SHA256 9B58702D90DF8174...), promoted 2026-12-08.

@@ -14,7 +14,7 @@ def main():
                 for n in names:
                     p = os.path.join(dirpath, n)
                     z.write(p, os.path.relpath(p, ROOT))
-        for f in ("models/champion.npz", "data/bearoff.npz", "data/met15.npz", "requirements.txt"):
+        for f in ("models/champion.npz", "data/bearoff.npz", "data/met25.npz", "requirements.txt"):
             if os.path.exists(os.path.join(ROOT, f)):
                 z.write(os.path.join(ROOT, f), f)
     print(OUT, f"{os.path.getsize(OUT) / 1e6:.1f} MB")

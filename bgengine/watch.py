@@ -30,7 +30,10 @@ class Watch(gui.App):
         self.bot = Bot(self.engine, ply=ply)
         self.root.after(800, self.step)
 
-    # the human-play flow of the base class is switched off
+    # the human-play and saving flow of the base class is switched off
+    def start(self):
+        self.new_game()
+
     def after_state_change(self):
         self.redraw()
 

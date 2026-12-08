@@ -19,6 +19,8 @@ import base64
 
 import numpy as np
 
+from .board import validate
+
 SWAP_ORDER = False  # set True to encode the player on roll first
 
 
@@ -100,6 +102,6 @@ def from_text(s):
 def parse_position(s):
     """Accept either a gnubg Position ID or the 26-integer text format."""
     s = s.strip()
-    if "," in s:
-        return from_text(s)
-    return from_position_id(s)
+    b = from_text(s) if "," in s else from_position_id(s)
+    validate(b)
+    return b

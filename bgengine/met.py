@@ -190,15 +190,15 @@ class MET:
 
 @functools.lru_cache(maxsize=1)
 def default_met():
-    """15-point table, cached in data/met15.npz after the first build (~30 s)."""
+    """Table up to MAXN points, cached in data/met25.npz after the first build."""
     import os
-    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "met15.npz")
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", f"met{MAXN}.npz")
     if os.path.exists(path):
         z = np.load(path)
         m = MET.__new__(MET)
-        m.maxn, m.pre, m.post = 15, z["pre"], z["post"]
+        m.maxn, m.pre, m.post = MAXN, z["pre"], z["post"]
         return m
-    m = MET(15)
+    m = MET(MAXN)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     np.savez(path, pre=m.pre, post=m.post)
     return m

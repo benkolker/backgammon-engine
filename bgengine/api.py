@@ -48,18 +48,17 @@ def _cube_state(req):
     owner = {"center": CENTER, "me": ME, "opp": OPP}.get(c.get("owner", "center"))
     if owner is None:
         raise ApiError("cube.owner must be center, me or opp")
-    cs = CubeState(value=int(c.get("value", 1)), owner=owner, jacoby=bool(c.get("jacoby", False)),
-                   beavers=bool(c.get("beavers", False)))
+    kw = dict(value=int(c.get("value", 1)), owner=owner, jacoby=bool(c.get("jacoby", False)),
+              beavers=bool(c.get("beavers", False)))
     m = req.get("match")
     if m:
-        cs.match_length = int(m["length"])
-        cs.my_away = cs.match_length - int(m["score"][0])
-        cs.opp_away = cs.match_length - int(m["score"][1])
-        cs.crawford = bool(m.get("crawford", False))
-        cs.post_crawford = bool(m.get("post_crawford", False))
-        if cs.my_away < 1 or cs.opp_away < 1:
-            raise ApiError("match score must be below the match length")
-    return cs
+        length = int(m["length"])
+        kw.update(match_length=length, my_away=length - int(m["score"][0]), opp_away=length - int(m["score"][1]),
+                  crawford=bool(m.get("crawford", False)), post_crawford=bool(m.get("post_crawford", False)))
+    try:
+        return CubeState(**kw)
+    except ValueError as e:
+        raise ApiError(str(e))
 
 
 def _ply(req, default=1):
@@ -122,10 +121,12 @@ class Api:
         d1, d2 = _dice(req)
         ply = _ply(req)
         top = int(req.get("top", 5))
-        cs = _cube_state(req) if req.get("match") else None
+        cs = _cube_state(req)
         cands = self.engine.analyze_move(b, d1, d2, ply=ply, cube_state=cs)
         best = cands[0].equity
-        return {"ply": ply, "scoring": "match_equity_2mwc_minus_1" if cs else "cubeless_money_equity",
+        scoring = ("match_equity_2mwc_minus_1" if cs.is_match else
+                   "money_cubeful_jacoby" if cs.jacoby and cs.owner == CENTER else "cubeless_money_equity")
+        return {"ply": ply, "scoring": scoring,
                 "legal_plays": len(cands),
                 "plays": [{"rank": i + 1, "move": c.text, "equity": round(c.equity, 5),
                            "diff": round(c.equity - best, 5), "evaluated_at_ply": c.ply,

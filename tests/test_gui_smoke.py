@@ -11,7 +11,8 @@ tk = pytest.importorskip("tkinter")
 pytestmark = pytest.mark.skipif(not os.path.exists(DEFAULT_MODEL), reason="no champion model")
 
 
-def test_gui_full_game():
+def test_gui_full_game(tmp_path):
+    from bgengine.session import Session
     from bgengine import gui
     try:
         root = tk.Tk()
@@ -19,7 +20,7 @@ def test_gui_full_game():
         pytest.skip("no display")
     root.withdraw()
     gui.messagebox.askyesno = lambda *a, **k: True  # always take engine doubles
-    app = gui.App(root)
+    app = gui.App(root, save_dir=str(tmp_path))
     app.ply.set(0)
     rng = np.random.default_rng(0)
     for _ in range(600):
@@ -57,4 +58,25 @@ def test_gui_full_game():
             app.redraw()
             app.human_done()
     assert app.g.winner is not None
+    root.destroy()
+    saved = Session.load(app.session.path)
+    assert saved.done and saved.game.points == app.g.points
+
+
+def test_gui_resumes_an_unfinished_match(tmp_path):
+    from bgengine import gui
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("no display")
+    root.withdraw()
+    window = tk.Toplevel(root)
+    first = gui.App(window, save_dir=str(tmp_path))
+    first.match_len.set(5)
+    first.new_game()
+    board, turn, dice, path = first.g.board.copy(), first.g.turn, first.g.dice, first.session.path
+    window.destroy()                # close, then open a second window on the same files
+    again = gui.App(tk.Toplevel(root), save_dir=str(tmp_path))
+    assert again.session.path == path and again.match.length == 5
+    assert again.g.turn == turn and again.g.dice == dice and np.array_equal(again.g.board, board)
     root.destroy()

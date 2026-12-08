@@ -9,7 +9,10 @@ destinations are highlighted). Right-click a checker to move it by the
 larger die automatically.
 """
 import copy
+import glob
+import os
 import queue
+import time
 import threading
 import tkinter as tk
 from tkinter import ttk, messagebox
@@ -20,7 +23,7 @@ from .board import pip_counts, flip
 from .cube import CENTER
 from .engine import Engine, hit_marks
 from .bot import Bot
-from .game import Game, MatchState
+from .session import Session, player_info
 from .movegen import _dest
 from .posid import to_position_id, parse_position
 
@@ -47,6 +50,7 @@ C_HL = "#f2c14e"
 C_SEL = "#4cc9f0"
 
 HUMAN, ENGINE = 0, 1
+SAVE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "games")
 
 
 def _apply_step(b, src, d):
@@ -83,7 +87,9 @@ def _reachable(b, dice, finals, memo):
 
 
 class App:
-    def __init__(self, root, model=None):
+    def __init__(self, root, model=None, save_dir=SAVE_DIR):
+        self.save_dir = save_dir
+        self.session = None
         self.root = root
         root.title("bgengine - local backgammon")
         self.engine = Engine(model)
@@ -92,7 +98,7 @@ class App:
         self.q = queue.Queue()
         self.busy = False
         self._build()
-        self.new_game()
+        self.start()
         self.root.after(50, self._poll)
 
     # ------------------------------------------------------------------ layout
@@ -141,10 +147,36 @@ class App:
         side.rowconfigure(r, weight=1)
 
     # ------------------------------------------------------------------ game flow
+    def start(self):
+        """Resume the latest unfinished saved game, else start a new one."""
+        for path in sorted(glob.glob(os.path.join(self.save_dir, "gui_*.json")), reverse=True)[:1]:
+            try:
+                s = Session.load(path)
+            except (OSError, ValueError, KeyError, TypeError) as e:
+                self.log(f"Could not resume {path}: {e}")
+                break
+            if not s.done:
+                self.session, self.match, self.g = s, s.match, s.game
+                self.match_len.set(s.match.length)
+                self.snapshots, self.partial, self.sel = [], None, None
+                self.log(f"--- resumed {os.path.basename(path)} ---")
+                self.after_state_change()
+                return
+        self.new_game()
+
     def new_game(self, keep_match=False):
-        if not keep_match:
-            self.match = MatchState(length=int(self.match_len.get()), jacoby=False)
-        self.g = Game(self.match)
+        if keep_match:
+            self.session.start_next()
+        else:
+            path = os.path.join(self.save_dir, f"gui_{time.strftime('%Y%m%d_%H%M%S')}_{time.time_ns() % 10**9:09d}.json")
+            try:
+                self.session = Session.new(
+                    path, length=int(self.match_len.get()), jacoby=False,
+                    players=[{"name": "human"}, player_info("bgengine", self.engine, int(self.ply.get()))])
+            except (ValueError, tk.TclError) as e:
+                messagebox.showerror("New game", str(e))
+                return
+        self.match, self.g = self.session.match, self.session.game
         self.snapshots = []
         self.partial = None
         self.sel = None
@@ -154,6 +186,8 @@ class App:
 
     def after_state_change(self):
         g = self.g
+        self.session.game, self.session.match = g, g.match
+        self.session.save()
         if g.winner is not None:
             who = "You" if g.winner == HUMAN else "Engine"
             kind = {1: "a single game", 2: "a gammon", 3: "a backgammon"}[g.result_kind]
@@ -198,7 +232,7 @@ class App:
         g = self.g
         if self.busy or g.winner is not None or g.turn != HUMAN or g.dice is not None:
             return
-        g.roll()
+        g.roll(self.session.next_dice(g))
         self.log(f"You roll {g.dice[0]}-{g.dice[1]}.")
         self.after_state_change()
 
@@ -208,12 +242,10 @@ class App:
             return
         bot = Bot(self.engine, ply=int(self.ply.get()), cube_ply=int(self.ply.get()))
         g.double()
-        take, d = bot.accepts_double(g)
-        self.log(f"You double to {g.cube_value * 2}. Engine {'takes' if take else 'passes'}.")
-        if take:
-            g.take()
-        else:
-            g.drop()
+        answer = bot.respond(g)
+        said = {"take": "takes", "drop": "passes", "beaver": "beavers"}[answer]
+        self.log(f"You double to {g.cube_value * 2}. Engine {said}.")
+        getattr(g, answer)()
         self.after_state_change()
 
     def human_done(self):
@@ -254,7 +286,7 @@ class App:
         if self.partial is not None:
             self.snapshots.pop()
         g = self.snapshots.pop()
-        self.g = g
+        self.g, self.match = g, g.match
         self.partial = None
         self.log("(undo: back to your previous turn)")
         self.after_state_change()
@@ -269,12 +301,16 @@ class App:
 
         def work():
             try:
+                kind = bot.resigns(g_copy) if g_copy.dice is None else 0
+                if kind:
+                    self.q.put(("resign", kind))
+                    return
                 dbl, d = bot.wants_to_double(g_copy)
                 if dbl:
                     self.q.put(("double", d))
                     return
                 if g_copy.dice is None:
-                    g_copy.roll()
+                    g_copy.roll(self.session.next_dice(g_copy))
                 c = bot.choose(g_copy)
                 self.q.put(("move", (g_copy.dice, c)))
             except Exception as e:  # surface errors instead of hanging
@@ -291,6 +327,11 @@ class App:
                 if kind == "error":
                     self.busy = False
                     messagebox.showerror("Engine error", str(data))
+                elif kind == "resign":
+                    self.busy = False
+                    self.log("Engine resigns: it can no longer win.")
+                    g.resign(ENGINE, data)
+                    self.after_state_change()
                 elif kind == "double":
                     self.busy = False
                     g.double()
@@ -321,8 +362,8 @@ class App:
         if g.turn != HUMAN or g.dice is None:
             self.cube_hint()
             return
-        b = self.snapshots[-1].board if self.partial is not None else g.board
-        cands = self.engine.analyze_move(b, g.dice[0], g.dice[1], ply=max(1, int(self.ply.get())))
+        b = g.board
+        cands = Bot(self.engine, ply=max(1, int(self.ply.get()))).analyze(g)
         self.out.delete("1.0", "end")
         self.out.insert("end", f"Hint for {g.dice[0]}-{g.dice[1]}  (Position ID {to_position_id(b)})\n\n")
         self.out.insert("end", self.engine.explain(b, cands, n=6))

@@ -29,20 +29,20 @@ def _engine(args):
 
 def _cube_state(args):
     owner = {"center": CENTER, "me": ME, "opp": OPP}[args.owner]
-    cs = CubeState(value=args.cube, owner=owner, jacoby=args.jacoby, beavers=args.beavers)
+    kw = {}
     if args.match:
-        cs.match_length = args.match
-        cs.my_away = args.match - args.score[0]
-        cs.opp_away = args.match - args.score[1]
-        cs.crawford = args.crawford
-        cs.post_crawford = args.post_crawford
-    return cs
+        kw = dict(match_length=args.match, my_away=args.match - args.score[0],
+                  opp_away=args.match - args.score[1], crawford=args.crawford,
+                  post_crawford=args.post_crawford)
+    return CubeState(value=args.cube, owner=owner, jacoby=args.jacoby, beavers=args.beavers, **kw)
 
 
 def cmd_moves(args):
     from .engine import hit_marks
     from .movegen import legal_moves
+    from .rules import check_dice
     b = _pos(args)
+    check_dice(*args.dice)
     boards, moves = legal_moves(b, args.dice[0], args.dice[1])
     print(to_string(b))
     print(f"\n{len(boards)} legal plays for {args.dice[0]}-{args.dice[1]}:")
@@ -56,9 +56,11 @@ def cmd_analyze(args):
     print(to_string(b))
     print(f"Position ID: {to_position_id(b)}\n")
     if args.dice:
-        cs = _cube_state(args) if args.match else None
+        cs = _cube_state(args)
         cands = eng.analyze_move(b, args.dice[0], args.dice[1], ply=args.ply, cube_state=cs)
-        unit = ("match equity, 2*MWC-1, cube dead at current value" if cs else "cubeless money equity")
+        unit = ("match equity, 2*MWC-1, cube dead at current value" if cs.is_match else
+                "cubeful money equity, Jacoby, centred cube" if cs.jacoby and cs.owner == CENTER else
+                "cubeless money equity")
         print(f"Roll {args.dice[0]}-{args.dice[1]}, {len(cands)} legal plays, top shown ({unit}):")
         print(eng.explain(b, cands, n=args.top))
     else:
@@ -110,7 +112,36 @@ def cmd_export(args):
 
 def cmd_play(args):
     from .tui import play_terminal
-    play_terminal(_engine(args), ply=args.ply, match_length=args.match, seed=args.seed)
+    play_terminal(_engine(args), ply=args.ply, match_length=args.match, seed=args.seed, save=args.save)
+
+
+def cmd_run(args):
+    """Engine against engine, saved after every action."""
+    from .bot import Bot
+    from .engine import Engine
+    from .session import Session, player_info
+    resume = os.path.exists(args.save)
+    session = Session.load(args.save) if resume else None
+    saved = session.config["players"] if resume else [{}, {}]
+    bots, info = [], []
+    for k, model in enumerate((args.model, args.model_b or args.model)):
+        eng = Engine(saved[k].get("model") if resume else model)
+        ply = saved[k].get("ply", args.ply) if resume else args.ply
+        bots.append(Bot(eng, ply=ply, cube_ply=min(ply, 1)))
+        info.append(player_info("AB"[k], eng, ply))
+        if resume and saved[k].get("sha256") not in (None, info[k]["sha256"]):
+            sys.exit(f"model file of player {info[k]['name']} changed since this session was saved")
+    if not resume:
+        session = Session.new(args.save, length=args.match, jacoby=args.jacoby, beavers=args.beavers,
+                              games=args.games, seed=args.seed, players=info)
+
+    def report(s):
+        winner, kind, data = s.game.history[-1]
+        if kind == "win":
+            print(f"game {s.number}: {'AB'[winner]} wins {data[1]} point(s); total {s.totals()}", flush=True)
+
+    done = session.run(bots, max_steps=args.max_steps, on_step=report)
+    print(("finished" if done else "paused; run the same command to resume") + f": {args.save}")
 
 
 def cmd_bench(args):
@@ -177,7 +208,17 @@ def main(argv=None):
     p.set_defaults(f=cmd_export)
     p = sub.add_parser("play", help="play against the engine in the terminal"); common(p)
     p.add_argument("--match", type=int, default=0); p.add_argument("--seed", type=int)
+    p.add_argument("--save", help="game file; an existing one is resumed")
     p.set_defaults(f=cmd_play)
+    p = sub.add_parser("run", help="engine plays itself (or another model), saved and resumable")
+    p.add_argument("--save", required=True, help="game file; an existing one is resumed")
+    p.add_argument("--model"); p.add_argument("--model-b", help="second player's checkpoint")
+    p.add_argument("--match", type=int, default=0, help="match length (0 = money)")
+    p.add_argument("--games", type=int, default=1, help="games in a money session")
+    p.add_argument("--ply", type=int, default=1); p.add_argument("--seed", type=int)
+    p.add_argument("--jacoby", action="store_true"); p.add_argument("--beavers", action="store_true")
+    p.add_argument("--max-steps", type=int, help="pause after this many actions")
+    p.set_defaults(f=cmd_run)
     p = sub.add_parser("bench", help="run benchmarks (see BENCHMARKS.md)")
     p.add_argument("rest", nargs=argparse.REMAINDER); p.set_defaults(f=cmd_bench)
     p = sub.add_parser("train", help="TD self-play training"); p.add_argument("--config", required=True)
@@ -207,7 +248,10 @@ def main(argv=None):
         from .benchmark import main as bench_main
         return bench_main(argv[1:])
     args = ap.parse_args(argv)
-    args.f(args)
+    try:
+        args.f(args)
+    except ValueError as e:  # bad dice, position, score or game file
+        sys.exit(f"error: {e}")
 
 
 if __name__ == "__main__":

@@ -21,7 +21,8 @@ Measured, not assumed (see BENCHMARKS.md "Throughput"):
 |---|---|
 | `board.py` | 26-int8 position from the side to move; flip, pip counts, contact test |
 | `movegen.py` | Complete legal play generation (BFS over dice, dedup by resulting position, max-dice and higher-die rules) |
-| `rules.py` | Game end, single/gammon/backgammon, money scoring incl. Jacoby |
+| `rules.py` | Game end, single/gammon/backgammon, money scoring incl. Jacoby, dice check |
+| `session.py` | Saved matches: autonomous play, pause/resume, replayed and validated on load |
 | `encoding.py` | 200-unit sparse input encoding |
 | `nn.py` | Network (200 -> H sigmoid -> 5 sigmoid), sparse forward pass, save/load (atomic) |
 | `td.py` | TD(0) self-play training, parallel Hogwild |

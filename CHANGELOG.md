@@ -1,5 +1,14 @@
 # Changelog / progress log
 
+## 2026-12-08, Stage 2
+- Fixed: resignation under Jacoby with an unturned cube now scores 1 (gnubg 1.08.003 scores a resigned gammon 2; deliberate difference).
+- Fixed: matches of 16-25 points crashed (match equity table now 25 points); longer ones are rejected.
+- Fixed: impossible dice, positions, scores and cube values are rejected.
+- Fixed: Jacoby cube equity; money checker play under Jacoby is now cubeful.
+- Fixed: GUI and terminal hints now use the same score and cube context as the engine's own moves.
+- Added: tie-break by money equity, resignation of dead-lost races, beavers.
+- Added: saved resumable sessions (session.py), `run` command, `play --save`, GUI autosave and resume, AGENTS.md.
+
 ## 2026-12-08
 - **Promoted model F to champion** (models/champion.npz, SHA256 9B58702D90DF8174...). Previous champion backed up in models/archive/. A first promotion attempt stopped on a script naming bug and restored the old champion before the successful run.
 

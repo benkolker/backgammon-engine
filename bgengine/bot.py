@@ -1,4 +1,6 @@
 """Engine player: chooses plays and cube actions for a Game."""
+from .bearoff import is_bearoff
+from .board import borne_off, is_contact
 from .engine import Engine
 from .game import Game
 
@@ -23,10 +25,34 @@ class Bot:
         _, d = self.engine.cube(b, g.cube_state(g.turn), ply=self.cube_ply)
         return d.take, d
 
-    def choose(self, g: Game):
+    def respond(self, g: Game):
+        """Answer the double offered by g.turn: "take", "drop" or "beaver"."""
+        take, d = self.accepts_double(g)
+        if d.beaver and g.may_beaver():
+            return "beaver"
+        return "take" if take else "drop"
+
+    def resigns(self, g: Game):
+        """1 to resign a single game before rolling, or 0 to play on. Only when
+        the bearoff database says winning is impossible and a gammon cannot
+        count (a checker is off, or Jacoby with the cube unturned), so resigning
+        never costs anything. Gammons are never resigned: with all checkers home
+        some roll still bears one off."""
         b = g.board_for(g.turn)
-        cs = g.cube_state(g.turn) if g.match.length else None
-        return self.engine.best_move(b, g.dice[0], g.dice[1], ply=self.ply, cube_state=cs)
+        if self.engine.bearoff is None or is_contact(b) or not is_bearoff(b):
+            return 0
+        if self.engine.evaluate(b, 0)[0] > 1e-9:
+            return 0
+        jacoby = g.match.length == 0 and g.match.jacoby and not g.cube_turned
+        return int(borne_off(b)[0] > 0 or jacoby)
+
+    def analyze(self, g: Game):
+        """Ranked plays for the side on roll, scored for this game's score and cube."""
+        return self.engine.analyze_move(g.board_for(g.turn), g.dice[0], g.dice[1], ply=self.ply,
+                                        cube_state=g.cube_state(g.turn))
+
+    def choose(self, g: Game):
+        return self.analyze(g)[0]
 
     def play_turn(self, g: Game, opponent=None):
         """Full turn for the bot when it is on roll. If the opponent is another
@@ -36,11 +62,9 @@ class Bot:
             g.double()
             if opponent is None:
                 return "doubled"
-            take, _ = opponent.accepts_double(g)
-            if take:
-                g.take()
-            else:
-                g.drop()
+            answer = opponent.respond(g)
+            getattr(g, answer)()
+            if answer == "drop":
                 return "dropped"
         if g.dice is None:
             g.roll()

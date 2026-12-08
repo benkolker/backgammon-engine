@@ -6,9 +6,10 @@ import numpy as np
 
 from .bearoff import Bearoff, is_bearoff
 from .board import flip, pip_counts, is_contact
-from .cube import CubeState, cube_decision
+from .cube import CubeState, CENTER, cube_decision, cube_efficiency, money_cubeful
 from .movegen import legal_moves, move_to_str
 from .nn import Net, equity, NOUT
+from .rules import check_dice
 from .search import eval_afters, onroll_ply, rollout
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -80,11 +81,17 @@ class Engine:
         return out
 
     @staticmethod
-    def score_fn(cs: CubeState = None):
-        """How plays are ranked. Money: cubeless equity. Match: match-winning
+    def score_fn(cs: CubeState = None, b=None):
+        """How plays are ranked. Money: cubeless equity, except under Jacoby with
+        a centred cube, where gammons only count if the cube is turned later and
+        the cubeful (Janowski) equity is used. Match: match-winning
         chance with the cube dead at its current value, so gammons are weighted
         by what they are worth at this score (reported as 2*MWC-1 so that
         larger is better on the same scale)."""
+        if cs is not None and not cs.is_match and cs.jacoby and cs.owner == CENTER:
+            x = 0.68 if b is None else cube_efficiency(b)
+            # after the play the opponent is on roll
+            return lambda p: -float(money_cubeful((1 - p[0], p[3], p[4], p[1], p[2]), CENTER, x, True))
         if cs is None or not cs.is_match:
             return lambda p: float(equity(p))
         from .met import default_met
@@ -104,20 +111,25 @@ class Engine:
         """Rank all legal plays. Every play gets a 0-ply score; the best `keep`
         (within `margin` of the best) are re-scored at `ply`. In match play
         (cube_state with a match length) plays are ranked by match equity."""
-        score = self.score_fn(cube_state)
+        check_dice(d1, d2)
         b = np.asarray(b, dtype=np.int8)
+        score = self.score_fn(cube_state, b)
         boards, moves = legal_moves(b, d1, d2)
         p0 = eval_afters(self.ctx, boards, 0, self.prune_k)
         cands = [Candidate(boards[i], moves[i], p0[i], score(p0[i]), 0, hit_marks(b, moves[i]))
                  for i in range(len(boards))]
-        cands.sort(key=lambda c: -c.equity)
+        # At some match scores many plays are worth exactly the same (e.g. a lost
+        # 1-point game); break those ties by money equity instead of by noise.
+        def rank(c):
+            return (-round(c.equity, 4), -float(equity(c.probs)))
+        cands.sort(key=rank)
         if ply > 0 and len(cands) > 1:
             top = [c for c in cands[:keep] if c.equity >= cands[0].equity - margin]
             pts = eval_afters(self.ctx, np.stack([c.board for c in top]), ply, self.prune_k)
             for c, p in zip(top, pts):
                 c.probs, c.equity, c.ply = p, score(p), ply
             rest = cands[len(top):]
-            cands = sorted(top, key=lambda c: -c.equity) + rest
+            cands = sorted(top, key=rank) + rest
         return cands
 
     def best_move(self, b, d1, d2, ply=1, cube_state=None):

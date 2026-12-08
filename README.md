@@ -37,6 +37,19 @@ probabilities), Cube? (double/take/pass analysis), plus an engine-strength
 selector (0/1/2-ply) and match length. Paste a Position ID and press
 Analyze to study a position without replaying a game.
 
+Terminal games are saved after every action under `games/`; press `q` to pause and
+use `play --save <file>` to resume. The GUI resumes its latest unfinished game.
+Match lengths run from 1 to 25 points.
+
+## Engine against engine
+
+```powershell
+.\.venv\Scripts\python.exe -m bgengine run --save games\m7.json --match 7 --ply 1
+```
+
+Run the same command again to resume. `--model-b` gives the second player another
+checkpoint, `--games N` plays a money session, `--max-steps N` pauses early.
+
 ## Analyze
 
 ```powershell
@@ -56,8 +69,7 @@ Analyze to study a position without replaying a game.
 
 Positions: a GNU Backgammon Position ID, or 26 comma-separated integers in
 bgengine's layout (see `bgengine/board.py`), always from the view of the
-player on roll. Note: the order of the two players inside a gnubg Position ID
-could not be verified against the gnubg manual (see DEVELOPMENT_STATUS.md).
+player on roll. Position IDs have been checked against GNU Backgammon itself.
 
 Output shows **measured** numbers (equity, win/gammon/backgammon chances) and
 separately labelled **heuristic commentary** (blots, points, primes) that

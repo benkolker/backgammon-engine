@@ -53,7 +53,12 @@ Response:
             "evaluated_at_ply": 1, "probabilities": {...}, "result_position_id": "..."}]}
 ```
 In match play `scoring` is `match_equity_2mwc_minus_1` (match-winning chance
-mapped to -1..+1, cube dead at its current value).
+mapped to -1..+1, cube dead at its current value). Money play with
+`cube.jacoby` true and a centred cube gives `money_cubeful_jacoby`.
+
+HTTP 400 is also returned for a match longer than 25 points, a score at or
+beyond the match length, a cube value that is not 1, 2, 4, ..., or a position
+that cannot occur.
 
 ### `cube`
 ```json

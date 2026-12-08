@@ -38,6 +38,13 @@ def result_vector(r, out):
     out[4] = 0.0
 
 
+def check_dice(d1, d2):
+    """Raise ValueError unless both dice are whole numbers from 1 to 6."""
+    for d in (d1, d2):
+        if isinstance(d, bool) or not isinstance(d, (int, np.integer)) or not 1 <= d <= 6:
+            raise ValueError(f"impossible dice {d1}-{d2}: each die must be 1 to 6")
+
+
 def points_won(result, cube=1, jacoby=False, cube_turned=False):
     """Points scored for a result (1/2/3) in money play at the given cube value.
     With the Jacoby rule, gammons and backgammons count single if the cube was

@@ -20,6 +20,9 @@ Teachers: Open Sage (`bgsage`, MPL-2.0), GNU Backgammon (gnubg-cli), wildbg
 one is backed up). Also `fresh_error.py`, `tournament.py`, `gnubg_bench.py`,
 `cube_error.py`.
 
+Stage 2 (2026-12-08) changed no training code or model. The match equity table
+now covers 25 points (`data/met25.npz`, identical to the 15-point one up to 15).
+
 ## Colab
 
 `tools\make_colab_bundle.py`, upload the zip to Google Drive, open

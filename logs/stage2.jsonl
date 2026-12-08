@@ -1,0 +1,2 @@
+{"stage":2,"test":"jacoby_new_vs_old","model":"F","ply":0,"games":100000,"seeds":"900000-949999","ppg":0.0349,"ci95":0.0106,"time":"2026-12-08T15:10:12"}
+{"stage":2,"test":"match_tiebreak_new_vs_old","model":"F","ply":0,"match_length":1,"games":30000,"seeds":"900000-914999","win_rate":0.5002,"ci95":0.0006,"time":"2026-12-08T15:10:12"}

@@ -2,7 +2,20 @@
 
 This file is STATUS and NEXT_STEPS. RESULTS = BENCHMARKS.md. PROGRESS_LOG = CHANGELOG.md.
 
-## CURRENT STATE (2026-12-08) - read this first
+## CURRENT STATE (2026-12-08, after Stage 2) - read this first
+
+Stage 2 (rules fixes, match-aware decisions, saved game runner) is implemented.
+Stage 3 (opponents and tournaments) is next and has not started.
+
+- Engine vs engine: `python -m bgengine run --save games\x.json --match 7` (same command resumes).
+- Terminal: `python -m bgengine play --save <file>`. GUI resumes its latest unfinished game.
+- Undo Stage 2 code: `snapshots\pre_stage2_20261208_145407.zip` holds the earlier source.
+- Open: no git program installed, so no branch or commit (the repo's last commit is 12-05).
+- Open: gnubg scores a resigned gammon under Jacoby as 2; we score 1.
+- Open: terminal money games default to Jacoby on; GUI and `run` to off.
+- Open: no resign button for the human; search below the root still uses money equity.
+- Open: session files are rewritten after every action; too slow for tournaments.
+- Open: `tools/gui_screenshot.py` leaves a game file the GUI will resume.
 
 All planned experiments are finished; nothing is running. Results: BENCHMARKS.md,
 history: CHANGELOG.md, reproduction: TRAINING.md.
