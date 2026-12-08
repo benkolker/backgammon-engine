@@ -1,0 +1,36 @@
+﻿# Training
+
+Teachers: Open Sage (`bgsage`, MPL-2.0), GNU Backgammon (gnubg-cli), wildbg
+(nets and rollouts, CC0 repository; needs onnxruntime).
+
+## Reproduce the candidate model
+
+```powershell
+.\.venv\Scripts\python.exe tools\expert_data.py --n 1200000 --move-fraction 0.005 --seed 11 --out data\expert\sage1
+.\.venv\Scripts\python.exe tools\distill.py --data data\expert\sage1 --init models\archive\champion_20261207_pre_distill.npz --out models\distill_h256 --epochs 40
+.\.venv\Scripts\python.exe tools\multi_teacher.py --base data\expert\sage1 --out data\expert\multi --gnubg 200000
+.\.venv\Scripts\python.exe tools\merge_datasets.py --out data\expert\multi_wb data\expert\multi data\expert\multi\rollouts
+.\.venv\Scripts\python.exe tools\distill.py --data data\expert\multi_wb --init models\distill_h256\best.npz --out models\control_h256 --epochs 40
+.\.venv\Scripts\python.exe tools\train.py --config configs\td_finetune_e.json
+```
+
+## Judge and promote
+
+`tools\gate.py --candidate X` (add `--promote` to replace the champion; the old
+one is backed up). Also `fresh_error.py`, `tournament.py`, `gnubg_bench.py`,
+`cube_error.py`.
+
+## Colab
+
+`tools\make_colab_bundle.py`, upload the zip to Google Drive, open
+`notebooks/colab_training.ipynb`. Modes: distill, difficult, cube, selfplay.
+**Not yet run on Colab.** It uses Open Sage as the only teacher, and the
+PyTorch path of distill.py has not been executed (no torch on this PC). The GPU
+only helps the supervised modes.
+
+## What worked
+
+Distillation (+0.031 ppg), a second distillation round (about +0.013), a short
+low-rate self-play fine-tune (+0.006). A larger network did not help.
+Adding gnubg and wildbg labels made no clear difference over Sage alone.
+The difficult and cube weighting modes were not tried.

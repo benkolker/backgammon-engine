@@ -7,3 +7,6 @@ models/scratch/
 models/td_*/checkpoints/
 models/*/latest.npz
 logs/
+bgengine_colab.zip
+data/expert/
+models/*/state.npz

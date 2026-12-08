@@ -88,3 +88,10 @@ query (CLI/GUI) -> Engine: legal_moves -> eval_afters(ply) -> [network | bearoff
 * No learned cubeful evaluation; no score-aware checker play in matches.
 * Rollouts are cubeless and use 0-ply players.
 * gnubg Position ID player order unverified.
+
+## Update 2026-12-08
+
+Added `expert.py` (datasets), `gnubg.py` and `wildbg.py` (teachers). Match cube
+decisions now compute take and cash points for the score, recursively. Checker
+play in matches was already score-aware at the root (the limitation text
+above is out of date); inner search nodes still use money equity.

@@ -1,0 +1,15 @@
+{"event": "train", "games": 50000, "alpha": 0.001, "games_per_s": 1028.1, "moves_per_game": 54.6, "time": "2026-12-07T23:09:32"}
+{"event": "train", "games": 100000, "alpha": 0.0009170040432046712, "games_per_s": 1031.7, "moves_per_game": 54.6, "time": "2026-12-07T23:10:21"}
+{"event": "train", "games": 150000, "alpha": 0.0008408964152537145, "games_per_s": 996.5, "moves_per_game": 54.7, "time": "2026-12-07T23:11:11"}
+{"event": "train", "games": 200000, "alpha": 0.0007711054127039704, "games_per_s": 1051.4, "moves_per_game": 54.7, "time": "2026-12-07T23:11:59"}
+{"event": "eval", "games": 200000, "checkpoint": "models/td_finetune_e\\checkpoints\\g000200000.npz", "vs_heuristic_ppg": 1.1835, "vs_heuristic_ci": 0.03660733793647658, "promoted": true, "time": "2026-12-07T23:12:01"}
+{"event": "train", "games": 250000, "alpha": 0.0007071067811865476, "games_per_s": 860.5, "moves_per_game": 54.7, "time": "2026-12-07T23:12:59"}
+{"event": "train", "games": 300000, "alpha": 0.0006484197773255049, "games_per_s": 898.6, "moves_per_game": 54.6, "time": "2026-12-07T23:13:55"}
+{"event": "train", "games": 350000, "alpha": 0.0005946035575013605, "games_per_s": 940.8, "moves_per_game": 54.5, "time": "2026-12-07T23:14:48"}
+{"event": "train", "games": 400000, "alpha": 0.0005452538663326289, "games_per_s": 1028.3, "moves_per_game": 54.5, "time": "2026-12-07T23:15:37"}
+{"event": "eval", "games": 400000, "checkpoint": "models/td_finetune_e\\checkpoints\\g000400000.npz", "vs_heuristic_ppg": 1.21525, "vs_heuristic_ci": 0.0362503180224445, "vs_champion_ppg": 0.0027, "vs_champion_ci": 0.009393090931352802, "vs_champion_games": 40000, "promoted": false, "time": "2026-12-07T23:16:14"}
+{"event": "train", "games": 450000, "alpha": 0.0005, "games_per_s": 963.9, "moves_per_game": 54.7, "time": "2026-12-07T23:17:06"}
+{"event": "train", "games": 500000, "alpha": 0.0005, "games_per_s": 1018.9, "moves_per_game": 54.4, "time": "2026-12-07T23:17:55"}
+{"event": "train", "games": 550000, "alpha": 0.0005, "games_per_s": 986.1, "moves_per_game": 54.6, "time": "2026-12-07T23:18:46"}
+{"event": "train", "games": 600000, "alpha": 0.0005, "games_per_s": 1010.9, "moves_per_game": 54.4, "time": "2026-12-07T23:19:35"}
+{"event": "eval", "games": 600000, "checkpoint": "models/td_finetune_e\\checkpoints\\g000600000.npz", "vs_heuristic_ppg": 1.22125, "vs_heuristic_ci": 0.03620074288799639, "vs_champion_ppg": 0.00465, "vs_champion_ci": 0.009571718008773659, "vs_champion_games": 40000, "promoted": false, "time": "2026-12-07T23:20:11"}

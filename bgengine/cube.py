@@ -6,11 +6,11 @@ with x the cube efficiency. Live-cube equity is piecewise linear in the win
 probability between the take point and the cash point, both computed from
 the average value of a win W and of a loss L (which carry the gammon rates).
 
-Match play uses the same interpolation, carried out in match-winning-chance
-(MWC) space: dead-cube values come from the match equity table; "cash" and
-"pass" values are the MWC after the corresponding score changes. This is an
-approximation of the approach in GNU Backgammon's documentation, not a copy
-of its code; see ARCHITECTURE.md for limitations.
+Match play applies the same model in match-winning-chance (MWC) space. Take
+and cash points are computed for the actual score, recursively over cube
+levels, from the match equity table; a side that already needs no more than
+the cube value gets no value from turning it. Cube efficiency x is still the
+same heuristic as in money play.
 
 All probabilities are for the player on roll, before rolling.
 """
@@ -103,6 +103,21 @@ class CubeDecision:
     notes: list = field(default_factory=list)
 
 
+def live_owner(cube, owner, my_away, opp_away, crawford=False):
+    """Who can still gain by turning the cube in a match. A side that needs no
+    more than the current cube value has nothing to gain, so its access is
+    ignored. Returns CENTER, ME, OPP, or None when the cube is dead."""
+    if crawford:
+        return None
+    me = owner in (CENTER, ME) and cube < my_away
+    opp = owner in (CENTER, OPP) and cube < opp_away
+    if me and opp:
+        return CENTER
+    if me:
+        return ME
+    return OPP if opp else None
+
+
 def can_double(cs: CubeState):
     if cs.owner == OPP:
         return False
@@ -111,8 +126,7 @@ def can_double(cs: CubeState):
     if cs.is_match:
         if cs.crawford:
             return False
-        if cs.my_away <= cs.value and not cs.post_crawford:
-            pass
+
         # a dead cube (doubling cannot help) is still legal; we let the numbers decide
     return True
 
@@ -128,8 +142,10 @@ def money_decision(p, cs: CubeState, x):
     nd = v * money_cubeful(nd_p, cs.owner, x)
     dt = 2 * v * money_cubeful(pj, OPP, x)
     dp = float(v)
-    dbl_val = min(dt, dp)
     take = dt < dp
+    beaver = bool(cs.beavers and take and dt < 0)
+    # a beaver doubles the stake again and leaves the taker holding the cube
+    dbl_val = min(2 * dt if beaver else dt, dp)
     double = can_double(cs) and dbl_val > nd
     notes = [f"cube efficiency x={x:.2f}"]
     if not can_double(cs):
@@ -140,7 +156,6 @@ def money_decision(p, cs: CubeState, x):
         action = "too good to double"
     else:
         action = "no double"
-    beaver = bool(cs.beavers and take and dt < 0)
     if beaver:
         notes.append("opponent can beaver (their equity after taking is positive)")
     return CubeDecision(action, nd, dt, dp, take, double, beaver, "points", notes)
@@ -164,32 +179,44 @@ def match_decision(p, cs: CubeState, met, x):
         return (win1 * mwc_after(cube, 0) + wg * mwc_after(2 * cube, 0) + wb * mwc_after(3 * cube, 0)
                 + l1 * mwc_after(0, cube) + lg * mwc_after(0, 2 * cube) + lb * mwc_after(0, 3 * cube))
 
-    def cubeful(pp, cube, owner):
-        # Map MWC into a money-like scale where -1 = lose `cube` points, +1 = win `cube` points,
-        # then apply the Janowski interpolation and map back.
-        lo, hi = mwc_after(0, cube), mwc_after(cube, 0)
-        span = hi - lo
-        dead = dead_mwc(pp, cube)
-        if span <= 1e-9:
-            return dead
-        # Average value of a win / loss on that scale captures what gammons are worth at
-        # this score (W, L of Janowski's model).
-        mid = 0.5 * (lo + hi)
-        half = span / 2
-        pw = max(pp[0], 1e-9); pl = max(1 - pp[0], 1e-9)
+    def live_curve(pp, cube, owner):
+        """Fully live cube: MWC as a piecewise-linear function of the win
+        probability, as (xs, ys) knots. Each side's cash point is where the other
+        side, holding the cube at twice the value, is indifferent to passing, so
+        the take points follow from the score, level by level."""
+        pw = max(pp[0], 1e-9)
+        pl = max(1 - pp[0], 1e-9)
         win_val = ((pp[0] - pp[1]) * mwc_after(cube, 0) + (pp[1] - pp[2]) * mwc_after(2 * cube, 0)
                    + pp[2] * mwc_after(3 * cube, 0)) / pw
         lose_val = ((1 - pp[0] - pp[3]) * mwc_after(0, cube) + (pp[3] - pp[4]) * mwc_after(0, 2 * cube)
                     + pp[4] * mwc_after(0, 3 * cube)) / pl
-        W = max(1.0, (win_val - mid) / half)
-        L = max(1.0, (mid - lose_val) / half)
-        q = np.array([pp[0], (W - 1.0) * pp[0], 0.0, (L - 1.0) * (1 - pp[0]), 0.0])
-        # the cube is dead once it already covers what both sides need
-        if cube >= max(a, b) or cs.crawford:
-            return dead
-        corr = money_cubeful(q, owner, x) - money_cubeful(q, owner, 0.0)
-        return dead + corr * half
+        usable = live_owner(cube, owner, a, b, cs.crawford)
+        lo_x = hi_x = None
+        if usable in (CENTER, OPP):   # opponent may double: where do I pass?
+            xs, ys = live_curve(pp, 2 * cube, ME)
+            lo_x = float(np.interp(mwc_after(0, cube), ys, xs))
+        if usable in (CENTER, ME):    # I may double: where does the opponent pass?
+            xs, ys = live_curve(pp, 2 * cube, OPP)
+            hi_x = float(np.interp(mwc_after(cube, 0), ys, xs))
+        if lo_x is not None and hi_x is not None and lo_x > hi_x:
+            lo_x = hi_x = 0.5 * (lo_x + hi_x)
+        xs, ys = [0.0], [lose_val]
+        if lo_x is not None:
+            xs.append(lo_x)
+            ys.append(mwc_after(0, cube))
+        if hi_x is not None:
+            xs.append(hi_x)
+            ys.append(mwc_after(cube, 0))
+        xs.append(1.0)
+        ys.append(win_val)
+        return xs, np.maximum.accumulate(ys)
 
+    def cubeful(pp, cube, owner):
+        dead = dead_mwc(pp, cube)
+        if live_owner(cube, owner, a, b, cs.crawford) is None:
+            return dead
+        xs, ys = live_curve(pp, cube, owner)
+        return x * float(np.interp(pp[0], xs, ys)) + (1.0 - x) * dead
     pj = np.array(p, dtype=float)
     nd = cubeful(pj, v, cs.owner)
     dp = mwc_after(v, 0)

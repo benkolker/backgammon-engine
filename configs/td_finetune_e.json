@@ -1,0 +1,13 @@
+{
+  "run_dir": "models/td_finetune_e",
+  "init_from": "models/control_h256/best.npz",
+  "seed": 11,
+  "alpha": 0.001,
+  "alpha_min": 0.0005,
+  "alpha_halflife": 400000,
+  "total_games": 600000,
+  "chunk": 50000,
+  "eval_every": 200000,
+  "eval_pairs": 20000,
+  "threads": 10
+}

@@ -16,7 +16,7 @@ from .board import flip
 from .bearoff import is_bearoff, bearoff_probs
 from .encoding import NFEAT, encode_sparse
 from .movegen import legal_moves, ROLLS, ROLL_PROBS
-from .nn import NOUT, forward_sparse, sanitize, invert, equity
+from .nn import NOUT, add_row, output_layer, forward_sparse, sanitize, invert, equity
 from .rules import game_result, result_vector
 
 
@@ -50,18 +50,52 @@ def after0(ctx, a, out):
 
 @njit(cache=True)
 def _best_after0(ctx, boards, out):
-    best_e = -1e9
+    """Best play by static equity. Sibling positions differ in a few features
+    only, so the first layer's weighted sum is updated by those differences
+    instead of being rebuilt (same values up to float32 rounding)."""
+    W1, b1, W2, b2, keys1, dist, gdist, keys2, V, use_bo = ctx
+    H = b1.shape[0]
+    idx = np.empty(NFEAT, dtype=np.int64)
+    val = np.empty(NFEAT, dtype=np.float32)
+    x = np.zeros(NFEAT, dtype=np.float32)    # features currently in acc
+    y = np.zeros(NFEAT, dtype=np.float32)
+    acc = b1.copy()
+    hid = np.empty(H, dtype=np.float32)
+    o = np.empty(NOUT, dtype=np.float32)
+    q = np.empty(NOUT, dtype=np.float64)
     p = np.empty(NOUT, dtype=np.float64)
+    best_e = -1e9
     bi = 0
     for c in range(boards.shape[0]):
-        after0(ctx, boards[c], p)
+        a = boards[c]
+        r = game_result(a)
+        if r > 0:
+            result_vector(r, p)
+        else:
+            f = flip(a)
+            if use_bo and is_bearoff(f):
+                bearoff_probs(f, keys1, dist, gdist, keys2, V, q)
+            else:
+                k = encode_sparse(f, idx, val)
+                y[:] = 0.0
+                for t in range(k):
+                    y[idx[t]] = val[t]
+                for i in range(NFEAT):
+                    d = y[i] - x[i]
+                    if d != 0.0:
+                        add_row(acc, W1[i], d)
+                        x[i] = y[i]
+                output_layer(acc, W2, b2, hid, o)
+                for t in range(NOUT):
+                    q[t] = o[t]
+                sanitize(q)
+            invert(q, p)
         e = equity(p)
         if e > best_e:
             best_e = e
             bi = c
             out[:] = p
     return bi
-
 
 @njit(cache=True)
 def onroll1(ctx, b, out):

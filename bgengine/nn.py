@@ -47,6 +47,26 @@ def forward_sparse(W1, b1, W2, b2, idx, val, k, hid, out):
         out[o] = _sig(s)
 
 
+@njit(cache=True, fastmath=True)
+def add_row(acc, row, d):
+    for j in range(acc.shape[0]):
+        acc[j] += d * row[j]
+
+
+@njit(cache=True, fastmath=True)
+def output_layer(acc, W2, b2, hid, out):
+    """Hidden activations and outputs from the first layer's weighted sum."""
+    H = acc.shape[0]
+    for j in range(H):
+        hid[j] = _sig(acc[j])
+    for o in range(NOUT):
+        s = b2[o]
+        w = W2[o]
+        for j in range(H):
+            s += w[j] * hid[j]
+        out[o] = _sig(s)
+
+
 @njit(cache=True)
 def sanitize(p):
     """Enforce probability consistency: bg <= gammon <= win, etc."""

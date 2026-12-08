@@ -39,3 +39,13 @@ with `pip install bgsage` and is not required for play, analysis or training.
 
 If you redistribute bgengine, include this file and the BSD notices of
 numpy/numba/llvmlite/scipy.
+
+## Added 2026-12-07
+
+| Item | License | Use |
+|---|---|---|
+| GNU Backgammon 1.08.003 | GPL-3.0-or-later | installed separately, run as an external program for labels and benchmarks (supersedes "not installed" above) |
+| wildbg training data and nets | CC0-1.0 | training data and teacher (supersedes "not used" above) |
+| wildbg input layout | MIT or Apache-2.0 | reimplemented in bgengine/wildbg.py |
+| onnxruntime 1.32.0 | MIT | runs wildbg's nets |
+| bgsage outputs | MPL-2.0 engine | now also used to label training positions |

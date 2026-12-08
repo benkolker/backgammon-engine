@@ -102,3 +102,7 @@ it, and must not be used during live play there. See
 
 Scope: local play, analysis, research and engine-vs-engine testing only. No
 integration with online gaming platforms.
+
+## Expert training (2026-12)
+
+See TRAINING.md, BENCHMARKS.md, ROADMAP.md and CHANGELOG.md.

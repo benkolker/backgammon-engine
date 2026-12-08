@@ -1,4 +1,84 @@
-﻿# Benchmarks
+# Benchmarks
+
+## 2026-12-07/08: expert distillation (current results)
+
+**Current champion: model F** (`models/champion.npz`, SHA256 9B58702D90DF8174...), promoted 2026-12-08.
+Below, "champion" means the previous champion and "candidate" means F.
+
+"champion" = `models/champion.npz` as of 12-05 (archived copy in models/archive).
+"candidate" = `models/production_candidate/model.npz` (model F). Cubeless unless said.
+All intervals are 95%. Raw records: logs/*.jsonl.
+
+### Models
+
+| Model | Lineage | Hidden / params / file | Epochs, train time | Val loss / equity MAE | vs champion (200k games) |
+|---|---|---|---|---|---|
+| champion | TD self-play 10 M | 256 / 52,741 / 213 kB | - | - | - |
+| A distill_h256 | champion + Open Sage labels (1.08 M) | same | 40, 13 min | .20029 / .0375 | +0.031 +/- 0.005 |
+| B multi_h256 | champion + Sage/gnubg/wildbg targets | same | 40, 11 min | .20044 / .0378 | +0.032 +/- 0.005 |
+| C multiwb_h256 | B data + wildbg rollouts (1.57 M) | same | 40, 7 min | .20063 / .0384 | +0.035 +/- 0.005 |
+| D multiwb_h384 | A widened, C data | 384 / 79,109 / 318 kB | 40, 11 min | .20043 / .0353 | +0.043 +/- 0.005 |
+| E control_h256 | A, C data | 256 | 40, 9 min | .20048 / .0360 | +0.044 +/- 0.005 |
+| F candidate | E + 600k TD self-play games | 256 | ~15 min | - | +0.051 +/- 0.005 |
+
+Validation labels differ between A (Sage only) and B-E (weighted teachers where
+available), so val columns are only roughly comparable. D vs E head to head:
++0.002 +/- 0.004, so the larger network showed **no** advantage; D's lead over C
+came from starting at A. F vs E: +0.006 +/- 0.005.
+
+### Final validation of the candidate (fresh seeds and positions)
+
+At equal depth the candidate is still clearly weaker than Open Sage; it is not elite.
+E and F are roughly equal (fresh 1-ply error: E 4.6, F 5.1, within noise).
+Validation ran before the incremental-evaluation speed-up, which chose identical moves on 640 positions.
+
+| Test | champion | candidate |
+|---|---|---|
+| Head to head, 400,000 games, 0-ply | | +0.0488 +/- 0.0037 ppg |
+| Head to head, 6,000 games, 1-ply | | +0.066 +/- 0.030 ppg |
+| vs gnubg 0-ply, 6,000 games | -0.093 +/- 0.031 | -0.047 +/- 0.031 |
+| vs Open Sage static, 20,000 games | -0.103 +/- 0.017 | -0.058 +/- 0.017 |
+| UNEQUAL DEPTH: candidate 1-ply vs Open Sage static, 6,000 games | | -0.015 +/- 0.031 (level) |
+| Checker error vs gnubg 2-ply, 0-ply (4,000, mppd) | 12.0 +/- 1.2 | 8.4 +/- 0.9 |
+| Checker error vs gnubg 2-ply, 1-ply | 7.1 +/- 0.8 | 5.1 +/- 0.6 |
+| Cube error vs Sage 2-ply, money (3,600, millipoints) | 2.9 +/- 1.0 | 1.6 +/- 0.7 |
+| Cube error vs Sage 2-ply, match (8,400) | 3.3 +/- 0.7 | 1.9 +/- 0.4 |
+
+Matches with full cube and Crawford, 0-ply, 6,000 per length, candidate vs champion:
+
+| Length | Wins-losses | Win rate | Elo |
+|---|---|---|---|
+| 1 | 3123-2877 | 52.1 +/- 1.2% | +14 |
+| 3 | 3146-2854 | 52.4 +/- 1.2% | +17 |
+| 5 | 3144-2856 | 52.4 +/- 1.2% | +17 |
+| 7 | 3213-2787 | 53.6 +/- 1.2% | +25 |
+
+The earlier round robin (champion, A-D; 1,000 matches per cell) is in
+logs/tournament.jsonl. Its 40 cells were mostly inconclusive: 1,000 matches
+cannot resolve a 2% edge, and a few "significant" cells are expected by chance.
+
+### Cube formulas alone (Sage's probabilities fed into our cube code, match play)
+
+Old code 3.36 millipoints per decision, current code 0.16 (2,100 decisions).
+Post-Crawford is covered by unit tests only, not by a reference benchmark.
+
+### Teachers
+
+Mean absolute equity difference on 10,000 held-out positions: Sage-gnubg 0.028,
+Sage-wildbg 0.051, gnubg-wildbg 0.048; spread above 0.10 on 17% of them
+(33% in the 200,000 training positions, half of which were picked as hard).
+
+### Speed (i7-1355U, candidate)
+
+Static evaluation 290-370k/s on one thread; move choice 0.27 ms (0-ply),
+2.5 ms mean / 6.7 ms p95 (1-ply), about 0.2-0.35 s (2-ply, noisy: the laptop
+throttles). About 10 logical processors busy during search; peak RAM 180 MB.
+Incremental first-layer evaluation: 1-ply 1.3-1.4x faster, identical moves on
+600 positions; no reliable 2-ply gain.
+
+---
+
+_Older results (to 2026-12-05) follow._
 
 All numbers measured on the development laptop (i7-1355U, 16 GB, no GPU),
 often while a training run used most cores, so speeds are conservative.
@@ -100,7 +180,7 @@ cube, B uses Open Sage's static cube decisions. Cubeful money, no Jacoby.
 
 (The champion file changed during these two runs; to be redone on numbered checkpoints.)
 
-## Leaderboard (default model = `models/champion.npz`)
+## Leaderboard before 2026-12-08 (historical; F is now the default model)
 
 | Rank | Model | Evidence |
 |---|---|---|
@@ -108,3 +188,4 @@ cube, B uses Open Sage's static cube decisions. Cubeful money, no Jacoby.
 | 2 | td_h256/g004000000 (backup `models/champion_h256_g4M.npz`) | beat td_h128 4 M by +0.017 ± 0.010 ppg (50k games, 0-ply) |
 | 3 | td_h128/g004000000 | beat 2.5 M champion +0.012 ± 0.011 (40k games) |
 | 4 | td_h128/g002500000 | earlier champion |
+

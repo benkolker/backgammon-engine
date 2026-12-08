@@ -1,5 +1,47 @@
 # Development status
 
+This file is STATUS and NEXT_STEPS. RESULTS = BENCHMARKS.md. PROGRESS_LOG = CHANGELOG.md.
+
+## CURRENT STATE (2026-12-08) - read this first
+
+All planned experiments are finished; nothing is running. Results: BENCHMARKS.md,
+history: CHANGELOG.md, reproduction: TRAINING.md.
+
+- **Current champion: model F** = `models/champion.npz`, promoted 2026-12-08 with
+  the owner's approval (SHA256 9B58702D90DF8174EF56A2925F24D5897F4FA0AE451D8886E63784AEC712E37F).
+  96 tests, 0/1/2-ply smoke test and GUI load passed after promotion.
+- Previous champion: `models/archive/champion_before_F_20261208_002910.npz` and
+  `models/archive/champion_20261207_pre_distill.npz` (both SHA256 21E7FEDD10CE8637...).
+- Roll back (two commands):
+  `Copy-Item models\archive\champion_before_F_20261208_002910.npz models\champion.npz -Force`
+  `Set-ItemProperty models\champion.npz IsReadOnly $false`
+- External pieces: GNU Backgammon in %LOCALAPPDATA%\Programs\gnubg; wildbg data in
+  %USERPROFILE%\Downloads\bgengine-deps\wildbg. No git on this PC.
+
+### Files
+| What | Where |
+|---|---|
+| Current champion F (active) | models/champion.npz (9B58702D90DF8174...) |
+| Previous champion backups | models/archive/*.npz (21E7FEDD10CE8637...) |
+| Read-only archive of it | models/archive/champion_20261207_pre_distill.npz |
+| Candidate F (read-only) | models/production_candidate/model.npz (9B58702D90DF8174...) |
+| F's training run and checkpoints | models/td_finetune_e/ (latest.npz, checkpoints/) |
+| A, B, C, D, E | models/distill_h256, multi_h256, multiwb_h256, multiwb_h384, control_h256 (each best.npz, latest.npz, log.jsonl) |
+| Datasets | data/expert/sage1, data/expert/multi, data/expert/multi_wb |
+| Benchmark records | logs/*.jsonl |
+
+### Known issues, updated
+Position ID player order: **resolved**; an asymmetric position gives the same ID
+in gnubg 1.08.003 and in posid.py. (Older notes below are out of date on this.)
+
+### Next steps
+1. (done) F promoted.
+2. Set up git and a backup.
+3. ROADMAP.md item 1 (deeper teacher labels).
+
+---
+_Older notes below (2026-12-05)._
+
 _Last updated: 2026-12-04 (session 1)_
 
 ## Resume after a context reset: read this first
