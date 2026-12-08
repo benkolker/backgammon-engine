@@ -82,7 +82,7 @@ class Gnubg:
             lines = [f"new match {length}", f"set score {length - o} {length - a}",
                      f"set crawford {'on' if q.get('is_crawford') else 'off'}"]
         else:
-            lines = ["new session"]
+            lines = ["set jacoby " + ("on" if q.get("jacoby") else "off"), "new session"]
         lines += ["set turn 1", "set board simple " + " ".join(
             str(int(x)) for x in [q["board"][25], *q["board"][1:25], q["board"][0]])]
         if q.get("cube_value", 1) > 1:

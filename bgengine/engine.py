@@ -143,6 +143,26 @@ class Engine:
         mean, se, eq, eq_se = rollout(self.ctx, np.asarray(b_after, dtype=np.int8), trials, truncate, seed)
         return mean, se, eq, eq_se
 
+    def report(self, b, cs: CubeState, dice=None, ply=1):
+        """Text analysis of a position for the player on roll: the three best
+        plays when dice are given, otherwise the cube decision."""
+        if dice:
+            cands = self.analyze_move(b, dice[0], dice[1], ply=ply, cube_state=cs)
+            unit = ("match equity (2*MWC-1)" if cs.is_match else
+                    "cubeful Jacoby equity" if cs.jacoby and cs.owner == CENTER else "cubeless money equity")
+            return f"Roll {dice[0]}-{dice[1]}, {len(cands)} legal plays; {unit}, {ply}-ply\n" \
+                   + self.explain(b, cands, n=3)
+        p, d = self.cube(b, cs, ply=ply)
+        take = "take" if d.take else "pass"
+        return "\n".join([
+            f"Cube decision before rolling, {ply}-ply",
+            f"win {100*p[0]:.1f}%  gammon {100*p[1]:.1f}%  bg {100*p[2]:.1f}%",
+            f"lose gammon {100*p[3]:.1f}%  lose bg {100*p[4]:.1f}%", "",
+            f"No double   {d.nd:+.4f} {d.units}", f"Double/take {d.dt:+.4f}", f"Double/pass {d.dp:+.4f}", "",
+            f"=> {d.action}; if doubled the opponent should {take}",
+            *("note: " + n for n in d.notes),
+            "Estimate: Janowski cube model on the network's probabilities, not a rollout."])
+
     # ------------------------------------------------------------ explanations
     def explain(self, b, cands, n=5):
         """Plain-language commentary. Numbers are measured by the evaluator; the

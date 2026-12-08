@@ -10,15 +10,30 @@ from bgengine.engine import DEFAULT_MODEL
 tk = pytest.importorskip("tkinter")
 pytestmark = pytest.mark.skipif(not os.path.exists(DEFAULT_MODEL), reason="no champion model")
 
-
-def test_gui_full_game(tmp_path):
-    from bgengine.session import Session
-    from bgengine import gui
+@pytest.fixture(scope="module")
+def tkroot():
+    """One Tk for the whole module: Windows sometimes refuses a second one."""
     try:
         root = tk.Tk()
     except tk.TclError:
         pytest.skip("no display")
     root.withdraw()
+    yield root
+    root.destroy()
+
+
+@pytest.fixture
+def window(tkroot):
+    w = tk.Toplevel(tkroot)
+    w.withdraw()
+    yield w
+    w.destroy()
+
+
+def test_gui_full_game(tmp_path, window):
+    from bgengine.session import Session
+    from bgengine import gui
+    root = window
     gui.messagebox.askyesno = lambda *a, **k: True  # always take engine doubles
     app = gui.App(root, save_dir=str(tmp_path))
     app.ply.set(0)
@@ -58,25 +73,39 @@ def test_gui_full_game(tmp_path):
             app.redraw()
             app.human_done()
     assert app.g.winner is not None
-    root.destroy()
     saved = Session.load(app.session.path)
     assert saved.done and saved.game.points == app.g.points
 
 
-def test_gui_resumes_an_unfinished_match(tmp_path):
+def test_gui_resumes_an_unfinished_match(tmp_path, tkroot):
     from bgengine import gui
-    try:
-        root = tk.Tk()
-    except tk.TclError:
-        pytest.skip("no display")
-    root.withdraw()
-    window = tk.Toplevel(root)
+    window = tk.Toplevel(tkroot)
     first = gui.App(window, save_dir=str(tmp_path))
     first.match_len.set(5)
     first.new_game()
     board, turn, dice, path = first.g.board.copy(), first.g.turn, first.g.dice, first.session.path
     window.destroy()                # close, then open a second window on the same files
-    again = gui.App(tk.Toplevel(root), save_dir=str(tmp_path))
+    again = gui.App(tk.Toplevel(tkroot), save_dir=str(tmp_path))
     assert again.session.path == path and again.match.length == 5
     assert again.g.turn == turn and again.g.dice == dice and np.array_equal(again.g.board, board)
-    root.destroy()
+    again.root.destroy()
+
+def test_gui_analyzer_uses_dice_score_and_cube(tmp_path, window):
+    from bgengine import gui
+    root = window
+    errors = []
+    gui.messagebox.showerror = lambda *a, **k: errors.append(a)
+    app = gui.App(root, save_dir=str(tmp_path))
+    app.pos_entry.insert(0, "4HPwATDgc/ABMA")
+    app.an["dice"].set("3 1")
+    app.an["length"].set("7")
+    app.an["score"].set("5 2")
+    app.analyze_entry()
+    text = app.out.get("1.0", "end")
+    assert "match equity" in text and "8/5 6/5" in text and not errors
+    app.an["dice"].set("")
+    app.analyze_entry()
+    assert "Cube decision" in app.out.get("1.0", "end") and "MWC" in app.out.get("1.0", "end")
+    app.an["dice"].set("7 1")
+    app.analyze_entry()
+    assert errors

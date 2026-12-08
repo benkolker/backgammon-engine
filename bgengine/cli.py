@@ -172,6 +172,15 @@ def cmd_met(args):
         print(f"{a:>4} " + "".join(f"{100*m.mwc(a, b):>6.1f}%" for b in range(1, n + 1)))
 
 
+def cmd_compete(args):
+    import json
+    from .compete import run
+    r = run(args.out, args.a, args.b, args.pairs, length=args.match, cube=not args.cubeless,
+            jacoby=not args.no_jacoby, seed=args.seed, workers=args.workers,
+            progress=lambda n, total: print(f"{n}/{total} pairs", file=sys.stderr, flush=True))
+    print(json.dumps(r, indent=1))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="bgengine", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -246,6 +255,14 @@ def main(argv=None):
     p.add_argument("--model"); p.add_argument("--port", type=int, default=8765)
     p.add_argument("--no-bearoff", action="store_true")
     p.set_defaults(f=lambda a: __import__("bgengine.api", fromlist=["serve"]).serve(_engine(a), a.port))
+    p = sub.add_parser("compete", help="resumable duplicate-dice tournament between engines")
+    p.add_argument("--a", default="champion", help="model path or champion[@ply], gnubg@N, sage@1ply, heuristic, random")
+    p.add_argument("--b", required=True)
+    p.add_argument("--pairs", type=int, default=500); p.add_argument("--match", type=int, default=0)
+    p.add_argument("--cubeless", action="store_true"); p.add_argument("--no-jacoby", action="store_true")
+    p.add_argument("--seed", type=int, default=1); p.add_argument("--workers", type=int, default=8)
+    p.add_argument("--out", required=True, help="results file (JSONL); an existing one is resumed")
+    p.set_defaults(f=cmd_compete)
     p = sub.add_parser("met", help="print the match equity table"); p.add_argument("-n", type=int, default=9)
     p.set_defaults(f=cmd_met)
     argv = sys.argv[1:] if argv is None else argv

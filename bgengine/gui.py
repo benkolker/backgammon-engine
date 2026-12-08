@@ -20,7 +20,7 @@ from tkinter import ttk, messagebox, simpledialog
 import numpy as np
 
 from .board import pip_counts, flip
-from .cube import CENTER
+from .cube import CubeState, CENTER, ME, OPP
 from .engine import Engine, hit_marks
 from .bot import Bot
 from .session import Session, player_info
@@ -141,6 +141,20 @@ class App:
         self.pos_entry = ttk.Entry(pf, width=20)
         self.pos_entry.pack(side="left", padx=4)
         ttk.Button(pf, text="Analyze", command=self.analyze_entry).pack(side="left")
+        r += 1
+        af = ttk.Frame(side)
+        af.grid(row=r, column=0, columnspan=2, sticky="w", pady=2)
+        self.an = {k: tk.StringVar(value=v) for k, v in
+                   (("dice", ""), ("length", "0"), ("score", "0 0"), ("cube", "1"), ("owner", "center"))}
+        self.an_crawford = tk.BooleanVar(value=False)
+        for i, (key, label, width) in enumerate((("dice", "Dice", 4), ("length", "Match", 3),
+                                                  ("score", "Score you opp", 6), ("cube", "Cube", 3))):
+            ttk.Label(af, text=label).grid(row=0, column=2 * i, padx=(4, 1))
+            ttk.Entry(af, width=width, textvariable=self.an[key]).grid(row=0, column=2 * i + 1)
+        ttk.Label(af, text="Cube owner").grid(row=1, column=0, columnspan=2)
+        ttk.Combobox(af, values=["center", "me", "opp"], width=6, textvariable=self.an["owner"],
+                     state="readonly").grid(row=1, column=2, columnspan=2)
+        ttk.Checkbutton(af, text="Crawford game", variable=self.an_crawford).grid(row=1, column=4, columnspan=3)
         r += 1
         self.status = ttk.Label(side, text="", wraplength=380, foreground="#204060")
         self.status.grid(row=r, column=0, columnspan=2, sticky="w", pady=4)
@@ -404,24 +418,35 @@ class App:
                 + "\n".join("note: " + n for n in d.notes)
                 + "\n(Janowski cube model on the network's cubeless probabilities)")
 
+    def _analysis_inputs(self):
+        """(board, cube state, dice or None) from the analysis fields."""
+        b = parse_position(self.pos_entry.get())
+        digits = [int(c) for c in self.an["dice"].get() if c.isdigit()]
+        if digits and len(digits) != 2:
+            raise ValueError("dice: give two numbers, or leave empty for the cube decision")
+        length = int(self.an["length"].get() or 0)
+        owner = {"center": CENTER, "me": ME, "opp": OPP}[self.an["owner"].get()]
+        kw = {}
+        if length:
+            mine, theirs = (int(x) for x in self.an["score"].get().replace("-", " ").split())
+            away = (length - mine, length - theirs)
+            crawford = self.an_crawford.get()
+            kw = dict(match_length=length, my_away=away[0], opp_away=away[1], crawford=crawford,
+                      post_crawford=not crawford and 1 in away)
+        cs = CubeState(value=int(self.an["cube"].get() or 1), owner=owner,
+                       jacoby=not length and self.jacoby.get(), **kw)
+        return b, cs, tuple(digits) or None
+
     def analyze_entry(self):
-        s = self.pos_entry.get().strip()
         try:
-            b = parse_position(s)
-        except Exception as e:
-            messagebox.showerror("Position", f"Could not parse position: {e}")
+            b, cs, dice = self._analysis_inputs()
+            text = self.engine.report(b, cs, dice, ply=max(1, int(self.ply.get())))
+        except (ValueError, KeyError) as e:
+            messagebox.showerror("Position", f"Could not analyze: {e}")
             return
-        from .cube import CubeState
-        p, d = self.engine.cube(b, CubeState(), ply=max(1, int(self.ply.get())))
-        self.out.delete("1.0", "end")
         mp, op = pip_counts(b)
-        self.out.insert("end", f"Position {to_position_id(b)}  pips {mp} vs {op}\n\n" + self._cube_text(p, d))
-        best = []
-        for d1 in range(1, 7):
-            for d2 in range(d1, 7):
-                c = self.engine.best_move(b, d2, d1, ply=0)
-                best.append(f"{d2}-{d1}: {c.text}")
-        self.out.insert("end", "\n\nBest play per roll (0-ply):\n" + "\n".join(best))
+        self.out.delete("1.0", "end")
+        self.out.insert("end", f"Position {to_position_id(b)}  pips {mp} vs {op}\n\n{text}")
 
     # ------------------------------------------------------------------ input
     def _point_at(self, x, y):

@@ -50,6 +50,19 @@ Match lengths run from 1 to 25 points.
 Run the same command again to resume. `--model-b` gives the second player another
 checkpoint, `--games N` plays a money session, `--max-steps N` pauses early.
 
+## Tournaments
+
+```powershell
+.\.venv\Scripts\python.exe -m bgengine compete --b sage@1ply --match 7 --pairs 2000 --out logs\compete\sage_7pt.jsonl
+```
+
+Players: `champion[@ply]` or any checkpoint path, `gnubg@N`, `sage@1ply|3ply`,
+`heuristic`, `random`. Every pair uses the same dice with seats swapped. Run the
+same command again to resume. `--cubeless`, `--no-jacoby` and `--seed` select the
+rules and dice; money play is the default (`--match 0`). gnubg is slow here
+(about 20 s of CPU per 7-point match at 0-ply when batched poorly; use at least a
+few hundred pairs so calls batch well).
+
 ## Analyze
 
 ```powershell
