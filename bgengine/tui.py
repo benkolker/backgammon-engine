@@ -1,12 +1,12 @@
 """Terminal play against the engine (human is X, engine is O). Every action is
-saved; quit with q and resume later with the same --save file."""
+saved; quit with q and resume later with the same --save file; x resigns."""
 import os
 import time
 
 from .board import to_string
 from .bot import Bot
 from .engine import hit_marks
-from .session import Session, Paused, player_info
+from .session import Session, Paused, Resigned, player_info
 
 HUMAN = 0
 SAVE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "games")
@@ -37,9 +37,21 @@ class Human:
     def resigns(self, g):
         return 0
 
+    def _offer_resignation(self, g):
+        kind = int(_ask("resign how much? 1 single, 2 gammon, 3 backgammon, 0 cancel: ", ["0", "1", "2", "3"]))
+        if not kind:
+            return
+        if self.bot.accepts_resignation(g, HUMAN, kind):
+            raise Resigned(kind)
+        print("Engine refuses: it can still win more than that.")
+
     def wants_to_double(self, g):
         _show(g)
-        return _ask("roll or double? [r/d/q] ", ["r", "d"]) == "d", None
+        while True:
+            a = _ask("roll, double or resign? [r/d/x/q] ", ["r", "d", "x"])
+            if a != "x":
+                return a == "d", None
+            self._offer_resignation(g)
 
     def respond(self, g):
         _show(g)
@@ -62,7 +74,10 @@ class Human:
         for i, t in enumerate(texts):
             print(f"  {i:>3}: {t}")
         while True:
-            s = _ask("play number (h = hint, q = quit): ", ["h"] + [str(i) for i in range(len(boards))])
+            s = _ask("play number (h = hint, x = resign, q = quit): ", ["h", "x"] + [str(i) for i in range(len(boards))])
+            if s == "x":
+                self._offer_resignation(g)
+                continue
             if s == "h":
                 print(self.bot.engine.explain(b, self.bot.analyze(g), n=3))
                 continue
@@ -86,14 +101,14 @@ def _report(session):
         print(f"\n{who} won a {word}: {data[1]} point(s). Total: you {t[0]}, engine {t[1]}.")
 
 
-def play_terminal(engine, ply=1, match_length=0, seed=None, save=None, games=100):
+def play_terminal(engine, ply=1, match_length=0, seed=None, save=None, games=100, jacoby=True):
     bot = Bot(engine, ply=ply, cube_ply=ply)
     if save and os.path.exists(save):
         session = Session.load(save)
         print(f"Resuming {save}")
     else:
         save = save or os.path.join(SAVE_DIR, f"play_{time.strftime('%Y%m%d_%H%M%S')}.json")
-        session = Session.new(save, length=match_length, games=games, seed=seed,
+        session = Session.new(save, length=match_length, games=games, seed=seed, jacoby=jacoby,
                               players=[{"name": "human"}, player_info("bgengine", engine, ply)])
     if not session.run([Human(bot), bot], on_step=_report):
         print(f"\nPaused. Resume with: python -m bgengine play --save \"{save}\"")

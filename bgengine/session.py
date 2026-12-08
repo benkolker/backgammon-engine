@@ -4,6 +4,9 @@ The file holds the settings, who is playing, and every action of every game.
 Loading replays the actions through `Game`, so an edited or damaged file is
 rejected instead of becoming an impossible position. It is rewritten atomically
 after each action, so an interrupted program loses at most that one action.
+Engine-only runs set `save_each_action = False` (18 ms a save is 39 times the
+cost of a 0-ply move): they save at the end of each game and on pause; after a
+crash the unfinished game is replayed with the same dice.
 
 A player is any object with
     resigns(g) -> 0 or 1..3          wants_to_double(g) -> (bool, info)
@@ -28,6 +31,13 @@ class Paused(Exception):
     pass
 
 
+class Resigned(Exception):
+    """Raised by a player from inside a decision once the opponent has accepted."""
+    def __init__(self, kind):
+        super().__init__(kind)
+        self.kind = kind
+
+
 def player_info(name, engine=None, ply=None):
     """Identity stored with the game, including the exact model used."""
     info = {"name": name}
@@ -45,6 +55,7 @@ class Session:
         self.config = config
         self.match = MatchState(length=config["length"], jacoby=config["jacoby"], beavers=config["beavers"])
         self.finished = []          # histories of completed games
+        self.save_each_action = True
         self.game = None
 
     @classmethod
@@ -128,6 +139,15 @@ class Session:
             self.start_next()
             return True
         p = g.turn
+        try:
+            self._act(g, p, players)
+        except Resigned as r:
+            g.resign(p, r.kind)
+        if self.save_each_action or g.winner is not None:
+            self.save()
+        return True
+
+    def _act(self, g, p, players):
         if g.pending_double:
             answer = players[1 - p].respond(g)
             if answer not in ("take", "drop", "beaver"):
@@ -144,8 +164,6 @@ class Session:
         else:
             c = players[p].choose(g)
             g.play(c.board, c.text)
-        self.save()
-        return True
 
     def run(self, players, max_steps=None, on_step=None):
         """Play until the session ends, `max_steps` actions have been made or a
@@ -160,6 +178,8 @@ class Session:
                     on_step(self)
         except (Paused, KeyboardInterrupt):
             pass
+        finally:
+            self.save()
         return self.done
 
     # ------------------------------------------------------------------ files

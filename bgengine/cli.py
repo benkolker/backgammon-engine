@@ -112,7 +112,8 @@ def cmd_export(args):
 
 def cmd_play(args):
     from .tui import play_terminal
-    play_terminal(_engine(args), ply=args.ply, match_length=args.match, seed=args.seed, save=args.save)
+    play_terminal(_engine(args), ply=args.ply, match_length=args.match, seed=args.seed, save=args.save,
+                  jacoby=not args.no_jacoby)
 
 
 def cmd_run(args):
@@ -132,8 +133,10 @@ def cmd_run(args):
         if resume and saved[k].get("sha256") not in (None, info[k]["sha256"]):
             sys.exit(f"model file of player {info[k]['name']} changed since this session was saved")
     if not resume:
-        session = Session.new(args.save, length=args.match, jacoby=args.jacoby, beavers=args.beavers,
+        session = Session.new(args.save, length=args.match, jacoby=not args.no_jacoby, beavers=args.beavers,
                               games=args.games, seed=args.seed, players=info)
+
+    session.save_each_action = False
 
     def report(s):
         winner, kind, data = s.game.history[-1]
@@ -209,6 +212,7 @@ def main(argv=None):
     p = sub.add_parser("play", help="play against the engine in the terminal"); common(p)
     p.add_argument("--match", type=int, default=0); p.add_argument("--seed", type=int)
     p.add_argument("--save", help="game file; an existing one is resumed")
+    p.add_argument("--no-jacoby", action="store_true", help="money games use Jacoby unless this is given")
     p.set_defaults(f=cmd_play)
     p = sub.add_parser("run", help="engine plays itself (or another model), saved and resumable")
     p.add_argument("--save", required=True, help="game file; an existing one is resumed")
@@ -216,7 +220,8 @@ def main(argv=None):
     p.add_argument("--match", type=int, default=0, help="match length (0 = money)")
     p.add_argument("--games", type=int, default=1, help="games in a money session")
     p.add_argument("--ply", type=int, default=1); p.add_argument("--seed", type=int)
-    p.add_argument("--jacoby", action="store_true"); p.add_argument("--beavers", action="store_true")
+    p.add_argument("--no-jacoby", action="store_true", help="money games use Jacoby unless this is given")
+    p.add_argument("--beavers", action="store_true")
     p.add_argument("--max-steps", type=int, help="pause after this many actions")
     p.set_defaults(f=cmd_run)
     p = sub.add_parser("bench", help="run benchmarks (see BENCHMARKS.md)")

@@ -11,7 +11,7 @@ from bgengine.engine import Engine
 from bgengine.game import Game, MatchState
 from bgengine.movegen import legal_moves
 from bgengine.posid import parse_position
-from bgengine.session import Session
+from bgengine.session import Session, Resigned
 
 
 @pytest.fixture(scope="module")
@@ -237,3 +237,33 @@ def test_every_runner_move_is_legal(bot):
             assert any(np.array_equal(after, x) for x in legal_moves(before, *dice)[0])
 
     assert s.run([bot, bot], on_step=check)
+
+
+def test_resignation_offers(bot):
+    contact = Game(MatchState(jacoby=False), seed=1)
+    assert not bot.accepts_resignation(contact, 0, 2) and bot.accepts_resignation(contact, 0, 3)
+    assert bot.accepts_resignation(Game(MatchState(jacoby=True), seed=1), 0, 1)
+    assert bot.accepts_resignation(Game(MatchState(length=1), seed=1), 0, 1)     # more is useless
+    assert not bot.accepts_resignation(Game(MatchState(length=5), seed=1), 0, 1)
+
+
+def test_player_can_resign_during_a_turn(bot):
+    class Quitter:
+        def resigns(self, g):
+            return 0
+
+        def choose(self, g):
+            raise Resigned(1)
+
+    s = Session.new(None, jacoby=True, seed=3)
+    assert s.run([Quitter(), Quitter()]) and s.results()[0][2] == 1
+
+
+def test_save_once_per_game_still_resumes(tmp_path, bot):
+    path = str(tmp_path / "fast.json")
+    s = Session.new(path, length=3, seed=11)
+    s.save_each_action = False
+    s.run([bot, bot], max_steps=9)                  # pausing saves
+    assert _history(Session.load(path)) == _history(s)
+    s.run([bot, bot])
+    assert Session.load(path).match.score == s.match.score

@@ -15,7 +15,7 @@ import queue
 import time
 import threading
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, simpledialog
 
 import numpy as np
 
@@ -95,6 +95,7 @@ class App:
         self.engine = Engine(model)
         self.ply = tk.IntVar(value=1)
         self.match_len = tk.IntVar(value=0)
+        self.jacoby = tk.BooleanVar(value=True)
         self.q = queue.Queue()
         self.busy = False
         self._build()
@@ -116,6 +117,8 @@ class App:
         ttk.Label(side, text="Match length (0 = money)").grid(row=r, column=0, sticky="w")
         ttk.Spinbox(side, from_=0, to=25, width=5, textvariable=self.match_len).grid(row=r, column=1, sticky="w")
         r += 1
+        ttk.Checkbutton(side, text="Jacoby rule (money games)", variable=self.jacoby).grid(row=r, column=0, sticky="w")
+        r += 1
         ttk.Label(side, text="Engine strength (ply)").grid(row=r, column=0, sticky="w")
         ttk.Combobox(side, values=[0, 1, 2], width=4, textvariable=self.ply, state="readonly").grid(
             row=r, column=1, sticky="w")
@@ -126,7 +129,7 @@ class App:
         for i, (name, cmd) in enumerate([
             ("New", self.new_game), ("Roll", self.human_roll), ("Double", self.human_double),
             ("Done", self.human_done), ("Undo step", self.undo_step), ("Undo turn", self.undo_turn),
-            ("Hint", self.hint), ("Cube?", self.cube_hint),
+            ("Hint", self.hint), ("Cube?", self.cube_hint), ("Resign", self.human_resign),
         ]):
             b = ttk.Button(bf, text=name, command=cmd, width=10)
             b.grid(row=i // 4, column=i % 4, padx=2, pady=2)
@@ -158,6 +161,7 @@ class App:
             if not s.done:
                 self.session, self.match, self.g = s, s.match, s.game
                 self.match_len.set(s.match.length)
+                self.jacoby.set(s.match.jacoby)
                 self.snapshots, self.partial, self.sel = [], None, None
                 self.log(f"--- resumed {os.path.basename(path)} ---")
                 self.after_state_change()
@@ -171,7 +175,7 @@ class App:
             path = os.path.join(self.save_dir, f"gui_{time.strftime('%Y%m%d_%H%M%S')}_{time.time_ns() % 10**9:09d}.json")
             try:
                 self.session = Session.new(
-                    path, length=int(self.match_len.get()), jacoby=False,
+                    path, length=int(self.match_len.get()), jacoby=self.jacoby.get(),
                     players=[{"name": "human"}, player_info("bgengine", self.engine, int(self.ply.get()))])
             except (ValueError, tk.TclError) as e:
                 messagebox.showerror("New game", str(e))
@@ -246,6 +250,22 @@ class App:
         said = {"take": "takes", "drop": "passes", "beaver": "beavers"}[answer]
         self.log(f"You double to {g.cube_value * 2}. Engine {said}.")
         getattr(g, answer)()
+        self.after_state_change()
+
+    def human_resign(self):
+        g = self.g
+        if self.busy or g.winner is not None or g.turn != HUMAN:
+            return
+        kind = simpledialog.askinteger("Resign", "Resign how much?\n1 single, 2 gammon, 3 backgammon",
+                                       minvalue=1, maxvalue=3, parent=self.root)
+        if kind is None:
+            return
+        if not Bot(self.engine).accepts_resignation(g, HUMAN, kind):
+            self.set_status("Engine refuses: it can still win more than that.")
+            return
+        self.log("You resign.")
+        self.partial = None
+        g.resign(HUMAN, kind)
         self.after_state_change()
 
     def human_done(self):
@@ -603,6 +623,7 @@ class App:
                            fill="white", font=("Arial", 9))
         st = "normal" if (g.turn == HUMAN and not self.busy and g.winner is None) else "disabled"
         self.buttons["Roll"].config(state=st if g.dice is None else "disabled")
+        self.buttons["Resign"].config(state=st)
         self.buttons["Double"].config(state=st if (g.dice is None and g.may_double()) else "disabled")
 
     def _stack(self, x, top, n, color, offset=0.0, selected=False):

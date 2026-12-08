@@ -1,6 +1,9 @@
 # Changelog / progress log
 
 ## 2026-12-08, Stage 2
+- Jacoby is on by default for money games in the terminal, GUI and `run` (`--no-jacoby` / checkbox).
+- Players can resign in the terminal (x) and GUI (button); the engine accepts only offers it cannot beat.
+- `run` saves per game and on pause: 25-point match 29.3 s to 1.5 s.
 - Fixed: resignation under Jacoby with an unturned cube now scores 1 (gnubg 1.08.003 scores a resigned gammon 2; deliberate difference).
 - Fixed: matches of 16-25 points crashed (match equity table now 25 points); longer ones are rejected.
 - Fixed: impossible dice, positions, scores and cube values are rejected.

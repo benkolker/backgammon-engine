@@ -46,6 +46,20 @@ class Bot:
         jacoby = g.match.length == 0 and g.match.jacoby and not g.cube_turned
         return int(borne_off(b)[0] > 0 or jacoby)
 
+    def accepts_resignation(self, g: Game, player, kind):
+        """Accept only an offer worth at least the most `player` could still lose."""
+        m = g.match
+        if m.length:
+            if kind * g.cube_value >= m.away(1 - player):
+                return True
+        elif m.jacoby and not g.cube_turned:
+            return True
+        b = g.board_for(player)
+        if borne_off(b)[0] > 0:
+            return True
+        backgammon = is_contact(b) or b[25] > 0 or any(b[i] > 0 for i in range(19, 25))
+        return kind >= (3 if backgammon else 2)
+
     def analyze(self, g: Game):
         """Ranked plays for the side on roll, scored for this game's score and cube."""
         return self.engine.analyze_move(g.board_for(g.turn), g.dice[0], g.dice[1], ply=self.ply,
