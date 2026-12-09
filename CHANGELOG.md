@@ -1,5 +1,14 @@
 # Changelog / progress log
 
+## 2026-12-08, Stage 3 onwards
+- `compete`: resumable duplicate-dice tournaments against gnubg and Open Sage.
+- GUI analyzer takes dice, score, cube and Crawford; hint draws arrows; position editor.
+- `stats` (and a GUI button): checker and cube error from saved games, judged by the champion.
+- XGID import and export; `--pos` XGIDs also set cube, score and dice.
+- `see`: checker positions from a PNG screenshot of a flat board (generated boards only so far).
+- Training round with 3-ply labels: no candidate stronger than F, none promoted.
+- Fixed: recognition calibration failed when a checker colour was close to the board colour.
+
 ## 2026-12-08, Stage 2
 - Jacoby is on by default for money games in the terminal, GUI and `run` (`--no-jacoby` / checkbox).
 - Players can resign in the terminal (x) and GUI (button); the engine accepts only offers it cannot beat.

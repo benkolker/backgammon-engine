@@ -33,9 +33,16 @@ escaped but contact remaining (15.2, a third of all error).
 | B: Open Sage 3-ply labels | -0.0097 ± 0.0050 ppg | 8.45 |
 | C: 3-ply + 300k weak-area positions | -0.0069 ± 0.0050 ppg | 8.40 |
 
-Lower error against gnubg did not mean stronger play. Race error rose from 1.9
-to 2.7-3.3, a likely cause: the supervised pass undoes part of F's self-play tune.
-Candidates are in models/deep_*.
+B and C are significantly weaker than F; A cannot be told apart from it. Lower
+error against gnubg did not mean stronger play. Race error rose from 1.9 to
+2.7-3.3; an untested guess is that the supervised pass undoes part of F's
+self-play tune. Candidates are in models/deep_*.
+
+### Board recognition (tools/vision_accuracy.py)
+720 positions on 12 generated board variants: 627 read exactly (99.3% of points).
+432 readings had no warning and none of those was wrong; the rest warn, mostly
+for stacks taller than five. These boards are drawn by our own script, so treat
+this as an upper bound: no real program has been measured.
 
 ## 2026-12-08: Stage 2 decision changes (model F unchanged)
 

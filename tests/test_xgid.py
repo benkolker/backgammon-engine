@@ -63,3 +63,17 @@ def test_gnubg_reads_our_xgid_the_same_way():
     ids = [re.findall(r"Position ID\s*:?\s*([A-Za-z0-9+/]{14})", t) for t in out]
     assert all(ids), out[0]
     assert [i[-1] for i in ids] == [to_position_id(b) for b in boards]
+
+
+def test_cli_takes_cube_and_score_from_xgid():
+    import argparse
+
+    from bgengine.cli import _apply_xgid, _cube_state
+    for cs in (CubeState(value=2, owner=ME, match_length=7, my_away=3, opp_away=5),
+               CubeState(value=4, owner=OPP, jacoby=True),
+               CubeState(match_length=5, my_away=1, opp_away=3, crawford=True)):
+        args = argparse.Namespace(pos=to_xgid(start_position(), cs, (3, 1)), cube=1, owner="center", match=0,
+                                  score=None, jacoby=False, beavers=False, crawford=False, post_crawford=False,
+                                  dice=None)
+        _apply_xgid(args)
+        assert _cube_state(args) == cs and args.dice == [3, 1]

@@ -2,34 +2,42 @@
 
 This file is STATUS and NEXT_STEPS. RESULTS = BENCHMARKS.md. PROGRESS_LOG = CHANGELOG.md.
 
-## CURRENT STATE (2026-12-08, after Stage 2) - read this first
+## CURRENT STATE (2026-12-08, evening) - read this first
 
-Stage 2 (rules fixes, match-aware decisions, saved game runner) is implemented.
-Stage 3 (opponents and tournaments) is next and has not started.
+Branch `stage2-dev` (master untouched, no remote, nothing pushed). Commits: d3d8391
+baseline, 658985e and 06bbb11 Stage 2, 1ebd001 Stage 3, 7a89ecc baseline tools,
+0aba806 results and game review, 386dc8a XGID and editor, then board recognition
+and these docs.
+
+Done: Stage 2 rules and saved games; Stage 3 tournaments; strength baseline and one
+training round (nothing promoted); position analyzer, XGID, board editor, hint
+arrows, practice statistics; first offline board recognition.
+
+Not done: recognition of any real program (only boards drawn by our own script),
+screen capture, live assistance, dice and cube recognition; automated
+train-evaluate-promote; tournament error metrics; style opponents.
+
+Needed from the owner for recognition on another board: 10-20 screenshots from a
+program that allows assistance, and approval to install a capture library.
 
 - Engine vs engine: `python -m bgengine run --save games\x.json --match 7` (same command resumes).
-- Terminal: `python -m bgengine play --save <file>`. GUI resumes its latest unfinished game.
-- Undo Stage 2 code: `snapshots\pre_stage2_20261208_145407.zip` holds the earlier source.
-- Open: no git program installed, so no branch or commit (the repo's last commit is 12-05).
+- Tournaments: `python -m bgengine compete --b sage@1ply --pairs 1000 --out logs\compete\x.jsonl`.
+- Practice statistics: `python -m bgengine stats`. Screenshot reading: `python -m bgengine see`.
 - Open: gnubg scores a resigned gammon under Jacoby as 2; we score 1.
-- Open: terminal money games default to Jacoby on; GUI and `run` to off.
-- Open: no resign button for the human; search below the root still uses money equity.
-- Open: session files are rewritten after every action; too slow for tournaments.
+- Open: search below the root still uses money equity in match play.
 - Open: `tools/gui_screenshot.py` leaves a game file the GUI will resume.
-
-All planned experiments are finished; nothing is running. Results: BENCHMARKS.md,
-history: CHANGELOG.md, reproduction: TRAINING.md.
+- Open: the GUI is tested only by program, not by hand.
 
 - **Current champion: model F** = `models/champion.npz`, promoted 2026-12-08 with
   the owner's approval (SHA256 9B58702D90DF8174EF56A2925F24D5897F4FA0AE451D8886E63784AEC712E37F).
-  96 tests, 0/1/2-ply smoke test and GUI load passed after promotion.
+  Unchanged since; hash re-verified 2026-12-08 evening.
 - Previous champion: `models/archive/champion_before_F_20261208_002910.npz` and
   `models/archive/champion_20261207_pre_distill.npz` (both SHA256 21E7FEDD10CE8637...).
 - Roll back (two commands):
   `Copy-Item models\archive\champion_before_F_20261208_002910.npz models\champion.npz -Force`
   `Set-ItemProperty models\champion.npz IsReadOnly $false`
 - External pieces: GNU Backgammon in %LOCALAPPDATA%\Programs\gnubg; wildbg data in
-  %USERPROFILE%\Downloads\bgengine-deps\wildbg. No git on this PC.
+  %USERPROFILE%\Downloads\bgengine-deps\wildbg. Git in C:\Program Files\Git.
 
 ### Files
 | What | Where |
@@ -49,8 +57,8 @@ in gnubg 1.08.003 and in posid.py. (Older notes below are out of date on this.)
 
 ### Next steps
 1. (done) F promoted.
-2. Set up git and a backup.
-3. ROADMAP.md item 1 (deeper teacher labels).
+2. Owner: screenshots and capture-library decision for recognition.
+3. Automated train, evaluate and promote with restore (ROADMAP.md).
 
 ---
 _Older notes below (2026-12-05)._

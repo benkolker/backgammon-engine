@@ -88,6 +88,23 @@ Output shows **measured** numbers (equity, win/gammon/backgammon chances) and
 separately labelled **heuristic commentary** (blots, points, primes) that
 describes the positions; the commentary is not the network's reasoning.
 
+## Statistics and screenshots
+
+```powershell
+.\.venv\Scripts\python.exe -m bgengine stats
+```
+
+`--pos` also accepts an XGID, which sets the cube, score and dice.
+
+`see` reads checkers from a saved PNG of a flat board, with the player on roll at the
+bottom. Calibrate once with a screenshot of the starting position; `--rect` is the
+points and bar without the tray. It does not read dice or the cube, does not capture
+the screen or draw over anything, and is not for backgammon-cash.com.
+
+```powershell
+.\.venv\Scripts\python.exe -m bgengine see now.png --calibrate start.png --rect 16 16 614 536
+```
+
 ## Train and benchmark
 
 ```powershell

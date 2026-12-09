@@ -42,3 +42,6 @@ platform would break its Terms of Service.
 If the operator ever publishes an official API or grants written permission
 for a specific integration, record the document and its exact scope here
 before writing any integration code, and build only what it allows.
+
+`python -m bgengine see` reads image files you give it. It does no screen capture,
+overlay or control, and must not be used on backgammon-cash.com games.

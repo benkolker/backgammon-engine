@@ -189,6 +189,28 @@ def cmd_met(args):
         print(f"{a:>4} " + "".join(f"{100*m.mwc(a, b):>6.1f}%" for b in range(1, n + 1)))
 
 
+def cmd_see(args):
+    """Position from a screenshot. Reads a saved image only; prints an XGID to analyze."""
+    from .vision import Calibration, calibrate, read_board, read_png
+    from .xgid import to_xgid
+    try:
+        if args.calibrate:
+            if not args.rect:
+                raise ValueError("--calibrate needs --rect X0 Y0 X1 Y1")
+            calibrate(read_png(args.calibrate), args.rect, args.bar, not args.home_left).save(args.cal)
+        cal = Calibration.load(args.cal)
+        r = read_board(read_png(args.image), cal, *args.off)
+    except OSError as e:
+        raise ValueError(e)
+    for w in r.warnings:
+        print("WARNING:", w)
+    if r.board is None:
+        sys.exit("could not read the board")
+    print(f"confidence {r.confidence:.2f}  {'' if r.certain else '(check the position before using it)'}")
+    print(to_string(r.board))
+    print(to_xgid(r.board))
+
+
 def cmd_stats(args):
     from .engine import Engine
     from .review import collect, format_report
@@ -291,6 +313,15 @@ def main(argv=None):
     p.add_argument("--dir", default="games"); p.add_argument("--ply", type=int, default=0)
     p.add_argument("--model")
     p.set_defaults(f=cmd_stats)
+    p = sub.add_parser("see", help="read the position from a screenshot (PNG) of a flat board")
+    p.add_argument("image", help="player on roll at the bottom")
+    p.add_argument("--calibrate", help="screenshot of the starting position of the same board")
+    p.add_argument("--rect", type=int, nargs=4, metavar=("X0", "Y0", "X1", "Y1"), help="points and bar, without the tray")
+    p.add_argument("--bar", type=float, default=1.0, help="bar width in point widths")
+    p.add_argument("--home-left", action="store_true")
+    p.add_argument("--cal", default="vision_cal.json")
+    p.add_argument("--off", type=int, nargs=2, default=[0, 0], metavar=("BOTTOM", "TOP"), help="checkers borne off")
+    p.set_defaults(f=cmd_see)
     p = sub.add_parser("met", help="print the match equity table"); p.add_argument("-n", type=int, default=9)
     p.set_defaults(f=cmd_met)
     argv = sys.argv[1:] if argv is None else argv

@@ -37,3 +37,10 @@ Distillation (+0.031 ppg), a second distillation round (about +0.013), a short
 low-rate self-play fine-tune (+0.006). A larger network did not help.
 Adding gnubg and wildbg labels made no clear difference over Sage alone.
 The difficult and cube weighting modes were not tried.
+
+## Deeper labels (2026-12-08, no gain)
+
+`tools\run_deep.ps1` relabels the Sage set with 3-ply, adds 300,000 positions from
+weak position types, and trains control, 3-ply and 3-ply-plus-weak candidates.
+Wall clock on the laptop: about 2 h 15 min (labels about 1 h, extra positions about
+40 min, three trainings about 40 min). No candidate beat F (BENCHMARKS.md).

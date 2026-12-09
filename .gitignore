@@ -13,3 +13,4 @@ models/*/state.npz
 games/
 snapshots/
 data/*.pkl
+vision_cal.json
