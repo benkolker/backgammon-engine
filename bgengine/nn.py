@@ -149,7 +149,8 @@ class Net:
 
     @classmethod
     def load(cls, path):
-        z = np.load(path, allow_pickle=False)
-        meta = json.loads(str(z["meta"])) if "meta" in z else {}
-        return cls(W1=z["W1"].astype(np.float32), b1=z["b1"].astype(np.float32),
-                   W2=z["W2"].astype(np.float32), b2=z["b2"].astype(np.float32), meta=meta)
+        # close the file even on error: Windows cannot replace an open one (promotion restore)
+        with np.load(path, allow_pickle=False) as z:
+            meta = json.loads(str(z["meta"])) if "meta" in z else {}
+            return cls(W1=z["W1"].astype(np.float32), b1=z["b1"].astype(np.float32),
+                       W2=z["W2"].astype(np.float32), b2=z["b2"].astype(np.float32), meta=meta)

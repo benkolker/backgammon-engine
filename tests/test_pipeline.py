@@ -31,3 +31,15 @@ def test_a_broken_candidate_is_rolled_back(tmp_path, content):
     with pytest.raises(Exception):
         promote(str(candidate), str(champion))
     assert sha(champion) == before
+
+
+def test_a_wrong_but_valid_npz_is_rolled_back(tmp_path):
+    """Windows cannot replace a file that is still open, so the restore must survive that."""
+    import numpy as np
+    champion, candidate = tmp_path / "champion.npz", tmp_path / "new.npz"
+    shutil.copyfile(CHAMPION, champion)
+    np.savez(candidate, nothing=np.zeros(3))
+    before = sha(champion)
+    with pytest.raises(KeyError):
+        promote(str(candidate), str(champion))
+    assert sha(champion) == before
