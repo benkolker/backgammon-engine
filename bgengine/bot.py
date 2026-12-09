@@ -6,11 +6,12 @@ from .game import Game
 
 
 class Bot:
-    def __init__(self, engine: Engine, ply=1, cube_ply=1, use_cube=True):
+    def __init__(self, engine: Engine, ply=1, cube_ply=1, use_cube=True, keep=8, margin=0.20):
         self.engine = engine
         self.ply = ply
         self.cube_ply = cube_ply
         self.use_cube = use_cube
+        self.keep, self.margin = keep, margin
 
     def wants_to_double(self, g: Game):
         if not self.use_cube or not g.may_double():
@@ -62,7 +63,7 @@ class Bot:
 
     def analyze(self, g: Game):
         """Ranked plays for the side on roll, scored for this game's score and cube."""
-        return self.engine.analyze_move(g.board_for(g.turn), g.dice[0], g.dice[1], ply=self.ply,
+        return self.engine.analyze_move(g.board_for(g.turn), g.dice[0], g.dice[1], ply=self.ply, keep=self.keep, margin=self.margin,
                                         cube_state=g.cube_state(g.turn))
 
     def choose(self, g: Game):
@@ -85,3 +86,4 @@ class Bot:
         c = self.choose(g)
         g.play(c.board, c.text)
         return c.text
+

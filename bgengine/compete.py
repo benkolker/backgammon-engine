@@ -29,7 +29,10 @@ class Local:
     def __init__(self, path, ply):
         from .bot import Bot
         from .engine import Engine
-        self.bot = Bot(Engine(path), ply=ply, cube_ply=min(ply, 1))
+        fast = str(ply).endswith("f")          # "2f": 2-ply on the 5 best plays within 0.12, 3 replies deep
+        ply = int(str(ply).rstrip("f"))
+        self.bot = Bot(Engine(path, prune_k=3 if fast else 4), ply=ply, cube_ply=min(ply, 1),
+                       keep=5 if fast else 8, margin=0.12 if fast else 0.20)
 
     def moves(self, games):
         return [self.bot.choose(g).board for g in games]
@@ -122,7 +125,7 @@ def resolve(spec):
     path = os.path.join(ROOT, "models", "champion.npz") if name == "champion" else name
     if not os.path.exists(path):
         raise ValueError(f"unknown player or missing model file: {spec}")
-    return "local", os.path.abspath(path), int(level or 0)
+    return "local", os.path.abspath(path), level or "0"
 
 
 def make(spec, cubeful=True):
@@ -321,3 +324,4 @@ def summarize(cfg, records):
         out[side + "_doubles"] = sum(leg["doubles_" + side] for leg in legs)
         out[side + "_drops"] = sum(leg["drops_" + side] for leg in legs)
     return out
+

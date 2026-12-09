@@ -13,7 +13,8 @@ import os
 import numpy as np
 from numba import njit
 
-from .encoding import NFEAT, encode_sparse
+from .board import is_contact
+from .encoding import NFEAT, NMAX, encode_n
 
 NOUT = 5
 
@@ -45,6 +46,19 @@ def forward_sparse(W1, b1, W2, b2, idx, val, k, hid, out):
         for j in range(H):
             s += w[j] * hid[j]
         out[o] = _sig(s)
+
+
+@njit(cache=True)
+def forward_routed(W1, b1, W2, b2, R1, Rb1, R2, Rb2, b, idx, val, hid, out):
+    """Encode b for the network that evaluates it and run it. Pure races (no contact) go to
+    the race network when there is one (Rb1 longer than 1). A network with more input rows
+    than NFEAT also gets the hand-made features."""
+    if Rb1.shape[0] > 1 and not is_contact(b):
+        k = encode_n(b, idx, val, R1.shape[0])
+        forward_sparse(R1, Rb1, R2, Rb2, idx, val, k, hid, out)
+    else:
+        k = encode_n(b, idx, val, W1.shape[0])
+        forward_sparse(W1, b1, W2, b2, idx, val, k, hid, out)
 
 
 @njit(cache=True, fastmath=True)
@@ -95,19 +109,18 @@ def equity(p):
 
 
 @njit(cache=True)
-def eval_positions(W1, b1, W2, b2, boards):
+def eval_positions(W1, b1, W2, b2, R1, Rb1, R2, Rb2, boards):
     """Evaluate many positions (player on roll). Returns (n,5) float64 sanitized."""
     n = boards.shape[0]
-    H = b1.shape[0]
+    H = max(b1.shape[0], Rb1.shape[0])
     res = np.empty((n, NOUT), dtype=np.float64)
-    idx = np.empty(NFEAT, dtype=np.int64)
-    val = np.empty(NFEAT, dtype=np.float32)
+    idx = np.empty(NMAX, dtype=np.int64)
+    val = np.empty(NMAX, dtype=np.float32)
     hid = np.empty(H, dtype=np.float32)
     out = np.empty(NOUT, dtype=np.float32)
     p = np.empty(NOUT, dtype=np.float64)
     for i in range(n):
-        k = encode_sparse(boards[i], idx, val)
-        forward_sparse(W1, b1, W2, b2, idx, val, k, hid, out)
+        forward_routed(W1, b1, W2, b2, R1, Rb1, R2, Rb2, boards[i], idx, val, hid, out)
         for o in range(NOUT):
             p[o] = out[o]
         sanitize(p)
@@ -115,8 +128,15 @@ def eval_positions(W1, b1, W2, b2, boards):
     return res
 
 
+_NO_RACE = (np.zeros((1, 1), np.float32), np.zeros(1, np.float32), np.zeros((1, 1), np.float32),
+            np.zeros(1, np.float32))
+
+
 class Net:
-    def __init__(self, hidden=128, seed=0, W1=None, b1=None, W2=None, b2=None, meta=None):
+    """The contact network (W1, b1, W2, b2) and, optionally, a race network `race`
+    (a Net of its own) used for pure races outside the bearoff tables."""
+
+    def __init__(self, hidden=128, seed=0, W1=None, b1=None, W2=None, b2=None, meta=None, race=None):
         rng = np.random.default_rng(seed)
         if W1 is None:
             W1 = (rng.standard_normal((NFEAT, hidden)) * (1.0 / np.sqrt(30))).astype(np.float32)
@@ -125,26 +145,34 @@ class Net:
             b2 = np.zeros(NOUT, dtype=np.float32)
         self.W1, self.b1, self.W2, self.b2 = W1, b1, W2, b2
         self.meta = meta or {}
+        self.race = race
 
     @property
     def hidden(self):
         return self.b1.shape[0]
 
+    @property
+    def parts(self):
+        """(W1, b1, W2, b2, R1, Rb1, R2, Rb2): what the Numba code takes."""
+        r = self.race
+        return (self.W1, self.b1, self.W2, self.b2) + ((r.W1, r.b1, r.W2, r.b2) if r else _NO_RACE)
+
     def eval(self, boards):
         boards = np.ascontiguousarray(boards, dtype=np.int8)
         if boards.ndim == 1:
-            return eval_positions(self.W1, self.b1, self.W2, self.b2, boards[None, :])[0]
-        return eval_positions(self.W1, self.b1, self.W2, self.b2, boards)
+            return eval_positions(*self.parts, boards[None, :])[0]
+        return eval_positions(*self.parts, boards)
 
     def copy(self):
         return Net(W1=self.W1.copy(), b1=self.b1.copy(), W2=self.W2.copy(), b2=self.b2.copy(),
-                   meta=dict(self.meta))
+                   meta=dict(self.meta), race=self.race.copy() if self.race else None)
 
     def save(self, path):
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
         tmp = path + ".tmp.npz"
+        extra = {"R" + k: getattr(self.race, k) for k in ("W1", "b1", "W2", "b2")} if self.race else {}
         np.savez(tmp, W1=self.W1, b1=self.b1, W2=self.W2, b2=self.b2,
-                 meta=np.array(json.dumps(self.meta)))
+                 meta=np.array(json.dumps(self.meta)), **extra)
         os.replace(tmp, path)  # atomic: never leaves a half-written checkpoint
 
     @classmethod
@@ -152,5 +180,9 @@ class Net:
         # close the file even on error: Windows cannot replace an open one (promotion restore)
         with np.load(path, allow_pickle=False) as z:
             meta = json.loads(str(z["meta"])) if "meta" in z else {}
+            race = None
+            if "RW1" in z:
+                race = cls(W1=z["RW1"].astype(np.float32), b1=z["Rb1"].astype(np.float32),
+                           W2=z["RW2"].astype(np.float32), b2=z["Rb2"].astype(np.float32))
             return cls(W1=z["W1"].astype(np.float32), b1=z["b1"].astype(np.float32),
-                       W2=z["W2"].astype(np.float32), b2=z["b2"].astype(np.float32), meta=meta)
+                       W2=z["W2"].astype(np.float32), b2=z["b2"].astype(np.float32), meta=meta, race=race)

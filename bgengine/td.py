@@ -19,7 +19,7 @@ import numpy as np
 from numba import njit, prange, set_num_threads
 
 from .board import flip, NPOS
-from .encoding import NFEAT, encode_sparse
+from .encoding import NMAX, encode_n
 from .movegen import legal_moves
 from .nn import NOUT, forward_sparse, sanitize, invert, equity
 from .rules import game_result, result_vector
@@ -59,7 +59,7 @@ def _best_play(W1, b1, W2, b2, boards, idx, val, hid, out, pm, po):
             result_vector(r, pm)
         else:
             fb = flip(boards[c])
-            k = encode_sparse(fb, idx, val)
+            k = encode_n(fb, idx, val, W1.shape[0])
             forward_sparse(W1, b1, W2, b2, idx, val, k, hid, out)
             for o in range(NOUT):
                 po[o] = out[o]
@@ -77,8 +77,8 @@ def _best_play(W1, b1, W2, b2, boards, idx, val, hid, out, pm, po):
 @njit(cache=True)
 def _play_train_game(W1, b1, W2, b2, alpha, start, learn):
     H = b1.shape[0]
-    idx = np.empty(NFEAT, dtype=np.int64)
-    val = np.empty(NFEAT, dtype=np.float32)
+    idx = np.empty(NMAX, dtype=np.int64)
+    val = np.empty(NMAX, dtype=np.float32)
     hid = np.empty(H, dtype=np.float32)
     out = np.empty(NOUT, dtype=np.float32)
     hid2 = np.empty(H, dtype=np.float32)
@@ -95,7 +95,7 @@ def _play_train_game(W1, b1, W2, b2, alpha, start, learn):
         boards, _ = legal_moves(b, d1, d2)
         best, bp = _best_play(W1, b1, W2, b2, boards, idx, val, hid2, out2, pm, po)
         if learn:
-            k = encode_sparse(b, idx, val)
+            k = encode_n(b, idx, val, W1.shape[0])
             forward_sparse(W1, b1, W2, b2, idx, val, k, hid, out)
             for o in range(NOUT):
                 target[o] = bp[o]
@@ -118,8 +118,8 @@ def _play_train_game_exact(W1, b1, W2, b2, alpha, start):
     instead of the value after the one roll actually thrown. ~21x the cost."""
     from_rolls = _ROLLS
     H = b1.shape[0]
-    idx = np.empty(NFEAT, dtype=np.int64)
-    val = np.empty(NFEAT, dtype=np.float32)
+    idx = np.empty(NMAX, dtype=np.int64)
+    val = np.empty(NMAX, dtype=np.float32)
     hid = np.empty(H, dtype=np.float32)
     out = np.empty(NOUT, dtype=np.float32)
     hid2 = np.empty(H, dtype=np.float32)
@@ -140,7 +140,7 @@ def _play_train_game_exact(W1, b1, W2, b2, alpha, start):
             _, bp = _best_play(W1, b1, W2, b2, boards, idx, val, hid2, out2, pm, po)
             for o in range(NOUT):
                 acc[o] += w * bp[o]
-        k = encode_sparse(b, idx, val)
+        k = encode_n(b, idx, val, W1.shape[0])
         forward_sparse(W1, b1, W2, b2, idx, val, k, hid, out)
         for o in range(NOUT):
             target[o] = acc[o]
@@ -157,14 +157,14 @@ def _play_train_game_exact(W1, b1, W2, b2, alpha, start):
 
 
 @njit(cache=True, parallel=True)
-def _train_parallel(W1, b1, W2, b2, alpha, ngames, start, seeds, exact):
+def _train_parallel(W1, b1, W2, b2, alpha, ngames, starts, seeds, exact):
     moves = np.zeros(ngames, dtype=np.int64)
     for g in prange(ngames):
         np.random.seed(seeds[g])
         if exact:
-            moves[g] = _play_train_game_exact(W1, b1, W2, b2, alpha, start)
+            moves[g] = _play_train_game_exact(W1, b1, W2, b2, alpha, starts[g % starts.shape[0]])
         else:
-            m, _ = _play_train_game(W1, b1, W2, b2, alpha, start, True)
+            m, _ = _play_train_game(W1, b1, W2, b2, alpha, starts[g % starts.shape[0]], True)
             moves[g] = m
     return moves
 
@@ -177,8 +177,9 @@ def train_games(net, ngames, alpha, seed, threads=None, start=None, exact=False)
         set_num_threads(threads)
     if start is None:
         start = start_position()
+    starts = np.ascontiguousarray(start, dtype=np.int8).reshape(-1, NPOS)   # one position, or one per game (cycled)
     rng = np.random.default_rng(seed)
     seeds = rng.integers(0, 2**31 - 1, size=ngames)
     moves = _train_parallel(net.W1, net.b1, net.W2, net.b2, np.float32(alpha), ngames,
-                            start, seeds, bool(exact))
+                            starts, seeds, bool(exact))
     return int(moves.sum())

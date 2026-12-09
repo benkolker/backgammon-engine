@@ -67,10 +67,11 @@ class Engine:
         if bo is None:
             dummy_k = np.array([-1], dtype=np.int64)
             z1 = np.zeros((1, 40)); z2 = np.zeros((1, 1))
-            self.ctx = (self.net.W1, self.net.b1, self.net.W2, self.net.b2, dummy_k, z1, z1, dummy_k, z2, False)
+            self.ctx = (self.net.W1, self.net.b1, self.net.W2, self.net.b2, dummy_k, z1, z1, dummy_k, z2, False,
+                        *self.net.parts[4:])
         else:
             self.ctx = (self.net.W1, self.net.b1, self.net.W2, self.net.b2, bo.keys1, bo.dist, bo.gdist,
-                        bo.keys2, bo.V, True)
+                        bo.keys2, bo.V, True, *self.net.parts[4:])
         self.prune_k = prune_k
 
     # -------------------------------------------------------------- evaluation

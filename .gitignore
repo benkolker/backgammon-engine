@@ -15,3 +15,5 @@ snapshots/
 data/*.pkl
 vision_cal.json
 data/boards/
+*.zip
+models/exp_*/

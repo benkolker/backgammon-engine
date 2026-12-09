@@ -20,15 +20,15 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import numpy as np  # noqa: E402
 
-from bgengine.encoding import NFEAT, encode_dense  # noqa: E402
+from bgengine.encoding import NEXTRA, NFEAT, encode_dense_n  # noqa: E402
 from bgengine.nn import Net  # noqa: E402
 
 KEYS = ("W1", "b1", "W2", "b2")
 
 
-def load_split(path):
+def load_split(path, nf=NFEAT):
     z = np.load(path, allow_pickle=False)
-    x = np.stack([encode_dense(b) for b in z["board"]]).astype(np.float32)
+    x = np.stack([encode_dense_n(b, nf) for b in z["board"]]).astype(np.float32)
     return x, z["probs"].astype(np.float32), z
 
 
@@ -116,16 +116,15 @@ def main(argv=None):
     ap.add_argument("--mode", choices=("distill", "difficult", "cube"), default="distill")
     ap.add_argument("--epochs", type=int, default=20)
     ap.add_argument("--batch", type=int, default=512)
-    ap.add_argument("--lr", type=float, default=1e-3)
+    ap.add_argument("--lr", type=float, default=1e-4,
+                    help="peak rate; 1e-3 moved F's weights ~14% for no validation gain (Round 1)")
     ap.add_argument("--max-minutes", type=float, default=30)
     ap.add_argument("--numpy", action="store_true", help="force the NumPy backend")
     ap.add_argument("--resume", action="store_true")
+    ap.add_argument("--extra-features", action="store_true",
+                    help="add the hand-made inputs (zero weights, so the network starts out unchanged)")
     args = ap.parse_args(argv)
 
-    x, t, z = load_split(os.path.join(args.data, "train.npz"))
-    w = weights_for(z, args.mode)
-    xv, tv, zv = load_split(os.path.join(args.data, "val.npz"))
-    wv = np.ones(len(xv), np.float32)
     os.makedirs(args.out, exist_ok=True)
     state = os.path.join(args.out, "state.npz")
     start, best = 0, float("inf")
@@ -135,7 +134,14 @@ def main(argv=None):
         net = Net.load(os.path.join(args.out, "latest.npz"))
     else:
         net = Net.load(args.init) if args.init else Net(hidden=args.hidden)
-    assert net.W1.shape[0] == NFEAT
+        if args.extra_features and net.W1.shape[0] == NFEAT:
+            net.W1 = np.vstack([net.W1, np.zeros((NEXTRA, net.hidden), np.float32)])
+    nf = net.W1.shape[0]
+    assert nf in (NFEAT, NFEAT + NEXTRA)
+    x, t, z = load_split(os.path.join(args.data, "train.npz"), nf)
+    w = weights_for(z, args.mode)
+    xv, tv, zv = load_split(os.path.join(args.data, "val.npz"), nf)
+    wv = np.ones(len(xv), np.float32)
     p = {k: getattr(net, k).copy() for k in KEYS}
     backend = NumpyAdam
     if not args.numpy:

@@ -88,13 +88,18 @@ def evaluate(candidate, pairs, sage_pairs, folder):
     from bgengine.arena import head_to_head
     from bgengine.nn import Net
     r = head_to_head(Net.load(candidate), Net.load(CHAMPION), pairs, seed=4242)
-    sage = []
-    for name, model in (("candidate", candidate), ("champion", CHAMPION)):
-        s = compete.run(os.path.join(folder, f"sage_{name}_{sha(model)[:8]}.jsonl"), model, "sage@1ply",
-                        sage_pairs, cube=False, seed=20261208)
-        sage.append((s["value"], s["ci95"]))
     result = {"head_to_head": (r["ppg"], r["ci95"]), "error_candidate": checker_error(candidate),
-              "error_champion": checker_error(CHAMPION), "sage_candidate": sage[0], "sage_champion": sage[1]}
+              "error_champion": checker_error(CHAMPION)}
+    sage = [(0.0, 0.0), (0.0, 0.0)]
+    # the slow Open Sage games are pointless once a required check has already failed
+    result["sage_skipped"] = r["ppg"] - r["ci95"] <= 0 or result["error_candidate"] > result["error_champion"]
+    if not result["sage_skipped"]:
+        sage = []
+        for name, model in (("candidate", candidate), ("champion", CHAMPION)):
+            s = compete.run(os.path.join(folder, f"sage_{name}_{sha(model)[:8]}.jsonl"), model, "sage@1ply",
+                            sage_pairs, cube=False, seed=20261208)
+            sage.append((s["value"], s["ci95"]))
+    result.update(sage_candidate=sage[0], sage_champion=sage[1])
     result["checks"] = checks(result["head_to_head"], result["error_candidate"], result["error_champion"], *sage)
     return result
 

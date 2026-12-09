@@ -2,7 +2,13 @@
 
 This file is STATUS and NEXT_STEPS. RESULTS = BENCHMARKS.md. PROGRESS_LOG = CHANGELOG.md.
 
-## CURRENT STATE (2026-12-08, evening) - read this first
+## CURRENT STATE (2026-12-09) - read this first
+
+2026-12-09: search-depth benchmark (F at 1-ply is level with Open Sage 1-ply and GNU 0-ply), race
+network and 34-input contact network both failed the pipeline, TD with the new inputs halted
+at 550k/1.5M games, tools/colab_train.py added; champion F unchanged. See STATUS.md and BENCHMARKS.md.
+
+## State as of 2026-12-08, evening
 
 Branch `stage2-dev` (master untouched, no remote, nothing pushed). Commits: d3d8391
 baseline, 658985e and 06bbb11 Stage 2, 1ebd001 Stage 3, 7a89ecc baseline tools,

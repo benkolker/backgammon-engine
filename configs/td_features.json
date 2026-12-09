@@ -1,0 +1,13 @@
+{
+  "run_dir": "models/exp_features_td",
+  "init_from": "models/exp_features_td/init.npz",
+  "seed": 21,
+  "alpha": 0.001,
+  "alpha_min": 0.0003,
+  "alpha_halflife": 600000,
+  "total_games": 1500000,
+  "chunk": 50000,
+  "eval_every": 500000,
+  "eval_pairs": 20000,
+  "threads": 10
+}

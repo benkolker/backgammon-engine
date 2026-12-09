@@ -15,9 +15,9 @@ import numpy as np
 from numba import njit, prange
 
 from .board import flip, NPOS, pip_counts
-from .encoding import NFEAT, encode_sparse
+from .encoding import NFEAT, NMAX, encode_n
 from .movegen import legal_moves
-from .nn import NOUT, forward_sparse, sanitize, invert, equity
+from .nn import NOUT, forward_routed, sanitize, invert, equity
 from .rules import game_result, result_vector
 
 KIND_NET = 0
@@ -54,7 +54,8 @@ def heuristic_score(b):
 
 
 @njit(cache=True)
-def choose_play(kind, W1, b1, W2, b2, boards, idx, val, hid, out, pm, po):
+def choose_play(kind, P, boards, idx, val, hid, out, pm, po):
+    W1, b1, W2, b2, R1, Rb1, R2, Rb2 = P
     n = boards.shape[0]
     if kind == KIND_RANDOM:
         return np.random.randint(0, n)
@@ -67,8 +68,7 @@ def choose_play(kind, W1, b1, W2, b2, boards, idx, val, hid, out, pm, po):
                 result_vector(r, pm)
             else:
                 fb = flip(boards[c])
-                k = encode_sparse(fb, idx, val)
-                forward_sparse(W1, b1, W2, b2, idx, val, k, hid, out)
+                forward_routed(W1, b1, W2, b2, R1, Rb1, R2, Rb2, fb, idx, val, hid, out)
                 for o in range(NOUT):
                     po[o] = out[o]
                 sanitize(po)
@@ -83,12 +83,12 @@ def choose_play(kind, W1, b1, W2, b2, boards, idx, val, hid, out, pm, po):
 
 
 @njit(cache=True)
-def play_game(kindA, A1, Ab1, A2, Ab2, kindB, B1, Bb1, B2, Bb2, start, dice, a_first):
+def play_game(kindA, A, kindB, B, start, dice, a_first):
     """Returns points won by A (negative if B won)."""
-    HA = Ab1.shape[0]
-    HB = Bb1.shape[0]
-    idx = np.empty(NFEAT, dtype=np.int64)
-    val = np.empty(NFEAT, dtype=np.float32)
+    HA = max(A[1].shape[0], A[5].shape[0])
+    HB = max(B[1].shape[0], B[5].shape[0])
+    idx = np.empty(NMAX, dtype=np.int64)
+    val = np.empty(NMAX, dtype=np.float32)
     hidA = np.empty(HA, dtype=np.float32)
     hidB = np.empty(HB, dtype=np.float32)
     out = np.empty(NOUT, dtype=np.float32)
@@ -99,9 +99,9 @@ def play_game(kindA, A1, Ab1, A2, Ab2, kindB, B1, Bb1, B2, Bb2, start, dice, a_f
     for t in range(dice.shape[0]):
         boards, _ = legal_moves(b, dice[t, 0], dice[t, 1])
         if a_turn:
-            c = choose_play(kindA, A1, Ab1, A2, Ab2, boards, idx, val, hidA, out, pm, po)
+            c = choose_play(kindA, A, boards, idx, val, hidA, out, pm, po)
         else:
-            c = choose_play(kindB, B1, Bb1, B2, Bb2, boards, idx, val, hidB, out, pm, po)
+            c = choose_play(kindB, B, boards, idx, val, hidB, out, pm, po)
         r = game_result(boards[c])
         if r > 0:
             return r if a_turn else -r
@@ -111,7 +111,7 @@ def play_game(kindA, A1, Ab1, A2, Ab2, kindB, B1, Bb1, B2, Bb2, start, dice, a_f
 
 
 @njit(cache=True, parallel=True)
-def _run_pairs(kindA, A1, Ab1, A2, Ab2, kindB, B1, Bb1, B2, Bb2, start, seeds):
+def _run_pairs(kindA, A, kindB, B, start, seeds):
     npairs = seeds.shape[0]
     res = np.zeros((npairs, 2), dtype=np.int64)
     for g in prange(npairs):
@@ -123,8 +123,8 @@ def _run_pairs(kindA, A1, Ab1, A2, Ab2, kindB, B1, Bb1, B2, Bb2, start, seeds):
         # first roll of a game cannot be a double; reroll like the real opening
         while dice[0, 0] == dice[0, 1]:
             dice[0, 1] = np.random.randint(1, 7)
-        res[g, 0] = play_game(kindA, A1, Ab1, A2, Ab2, kindB, B1, Bb1, B2, Bb2, start, dice, True)
-        res[g, 1] = play_game(kindA, A1, Ab1, A2, Ab2, kindB, B1, Bb1, B2, Bb2, start, dice, False)
+        res[g, 0] = play_game(kindA, A, kindB, B, start, dice, True)
+        res[g, 1] = play_game(kindA, A, kindB, B, start, dice, False)
     return res
 
 
@@ -142,7 +142,7 @@ def _weights(player):
     else:
         kind = KIND_NET
         n = player
-    return kind, n.W1, n.b1, n.W2, n.b2
+    return kind, n.parts
 
 
 def head_to_head(a, b, npairs, seed=0):

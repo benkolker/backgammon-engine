@@ -1,5 +1,65 @@
 # Benchmarks
 
+## 2026-12-09: search depth, race network, hand-made features (champion F unchanged)
+
+Cubeless money games, duplicate dice, 95% intervals, seed 20261209 (F's own results use the
+same record format; games in logs/compete/depth_*.jsonl, not tracked).
+
+| Match (F plays first) | F's result | Pairs |
+|---|---|---|
+| F 0-ply vs Open Sage 1-ply (12-08 baseline) | -0.072 +/- 0.012 ppg | 20,000 |
+| F 1-ply vs Open Sage 1-ply | -0.021 +/- 0.028 ppg (cannot be told from even) | 4,000 |
+| F 0-ply vs GNU 0-ply (12-08 baseline) | -0.059 +/- 0.031 ppg | 3,000 |
+| F 1-ply vs GNU 0-ply | +0.003 +/- 0.032 ppg (even) | 3,000 |
+| F 0-ply vs GNU 1-ply | -0.068 +/- 0.039 ppg (1,987 of 2,000 pairs; stopped early) | 1,987 |
+
+Not run: F 1-ply vs GNU 1-ply, and F pruned or full 2-ply vs Open Sage (stopped on request before
+they started). So most of the 0-ply gap is search depth: one ply of lookahead brings F level
+with both opponents' static play, but not with their 1-ply.
+
+Speed of F, this machine (tools/perf.py, 10 cores): 0-ply 0.28 ms per move, 1-ply 2.7 ms,
+2-ply 155 ms (top 8 plays within 0.20, 4 replies deep) or 124 ms with the pruned variant
+`champion@2f` (top 5 within 0.12, 3 replies; only 20% faster). The GUI, CLI, `assist` and API
+default to 1-ply; hints use at least 1-ply; `stats` and game review default to 0-ply.
+Practical choice: 1-ply for play and live advice, 2-ply for a position you are studying.
+
+### Round 1 post-mortem (no label bug)
+Teacher labels were checked: column order (win, win g, win bg, lose g, lose bg), side on roll,
+cumulative, cubeless; they reproduce Open Sage's own cubeless equity within 0.003 (tests/test_distill.py).
+The hand-written gradient matches finite differences. What the logs show: the fine-tuning rate
+(1e-3, Adam) moved F's weights by about 14% for a validation-loss change of 1e-4, so Round 1 added
+noise. The default is now 1e-4. Pure-race positions were 11% of the data.
+
+### Experiment 1: separate race network (not promoted)
+Race net trained on 250,000 non-contact positions outside the bearoff tables (half from F's games, half
+random races, balanced by pip count), labelled by Open Sage 3-ply; 20,000 validation positions. Combined
+file = F's contact network + this race network (models/exp_race/combined.npz, not tracked).
+
+| | F | combined |
+|---|---|---|
+| Equity error on the validation set (mixed) | 0.056 | 0.028 |
+| Equity error on 4,000 real self-play races | 0.0205 | 0.0203 |
+| Checker error in races vs GNU 2-ply | 1.89 mp | 2.99 mp |
+| Head to head vs F, 100,000 pairs | | -0.0052 +/- 0.0007 ppg |
+
+Fails every check. F already matches the teacher on real races, so there was nothing to gain; the
+improvement was on my random positions only. Note the 0-ply arena does not use the bearoff tables.
+
+### Experiment 2: 34 hand-made contact inputs (not promoted)
+Inputs 200..233 (escape counts and pips, made points, primes, containment, blots, direct and indirect
+shots, home and deep checkers, mutual and one-sided contact, crash flags; bgengine/encoding.py).
+A widened F with zero weights on them plays exactly like F (head to head 0.0000, 3,000 pairs).
+- Supervised, 1.15 M contact positions with Open Sage 3-ply labels, rate 2e-4, 20 epochs: equity error
+  on validation 0.0415 -> 0.0375; checker error 8.55 vs 8.72 mp; head to head vs F -0.0222 +/- 0.0052 ppg
+  (100,000 pairs). Fails. As in Round 1, a closer fit to the teacher's labels did not give stronger play.
+- TD self-play from the widened F (configs/td_features.json): halted on request at 550,000 of 1,500,000
+  games (about 175-450 games/s while other jobs ran); never evaluated, so there is no result. Not promoted.
+
+### Handoff
+tools/colab_train.py trains on a GPU with the engine's own encoder and writes a .npz bgengine loads as
+it is (see its header for the steps). Expect little from more distillation alone: all three supervised
+attempts were weaker than F in play. TD self-play with the new inputs is the untested route and needs
+bgengine/td.py (it already uses the new encoder) on a CPU or a port of it.
 ## 2026-12-08: champion F baseline (tools/baseline.ps1, seed 20261208)
 
 Duplicate dice, 95% intervals, F at 0-ply unless noted. Games in logs/compete/.

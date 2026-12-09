@@ -6,32 +6,33 @@ opponent's 21 rolls, each answered by their best 0-ply play); "2-ply" looks
 two rolls ahead. Deeper nodes are pruned to the K best plays by 0-ply
 equity (move filter) to keep 2-ply affordable on a laptop CPU.
 
-`ctx` is a tuple (W1, b1, W2, b2, keys1, dist, gdist, keys2, V, use_bearoff)
-so the network and bearoff tables travel together.
+`ctx` is a tuple (W1, b1, W2, b2, keys1, dist, gdist, keys2, V, use_bearoff,
+R1, Rb1, R2, Rb2) so the networks and bearoff tables travel together; R* is the race
+network (1-element dummies when there is none).
 """
 import numpy as np
 from numba import njit, prange
 
 from .board import flip
 from .bearoff import is_bearoff, bearoff_probs
-from .encoding import NFEAT, encode_sparse
+from .encoding import NFEAT, NMAX, encode_n
 from .movegen import legal_moves, ROLLS, ROLL_PROBS
-from .nn import NOUT, add_row, output_layer, forward_sparse, sanitize, invert, equity
+from .board import is_contact
+from .nn import NOUT, add_row, output_layer, forward_routed, forward_sparse, sanitize, invert, equity
 from .rules import game_result, result_vector
 
 
 @njit(cache=True)
 def onroll0(ctx, b, out):
-    W1, b1, W2, b2, keys1, dist, gdist, keys2, V, use_bo = ctx
+    W1, b1, W2, b2, keys1, dist, gdist, keys2, V, use_bo, R1, Rb1, R2, Rb2 = ctx
     if use_bo and is_bearoff(b):
         bearoff_probs(b, keys1, dist, gdist, keys2, V, out)
         return
-    idx = np.empty(NFEAT, dtype=np.int64)
-    val = np.empty(NFEAT, dtype=np.float32)
-    hid = np.empty(b1.shape[0], dtype=np.float32)
+    idx = np.empty(NMAX, dtype=np.int64)
+    val = np.empty(NMAX, dtype=np.float32)
+    hid = np.empty(max(b1.shape[0], Rb1.shape[0]), dtype=np.float32)
     o = np.empty(NOUT, dtype=np.float32)
-    k = encode_sparse(b, idx, val)
-    forward_sparse(W1, b1, W2, b2, idx, val, k, hid, o)
+    forward_routed(W1, b1, W2, b2, R1, Rb1, R2, Rb2, b, idx, val, hid, o)
     for t in range(NOUT):
         out[t] = o[t]
     sanitize(out)
@@ -53,14 +54,15 @@ def _best_after0(ctx, boards, out):
     """Best play by static equity. Sibling positions differ in a few features
     only, so the first layer's weighted sum is updated by those differences
     instead of being rebuilt (same values up to float32 rounding)."""
-    W1, b1, W2, b2, keys1, dist, gdist, keys2, V, use_bo = ctx
+    W1, b1, W2, b2, keys1, dist, gdist, keys2, V, use_bo, R1, Rb1, R2, Rb2 = ctx
     H = b1.shape[0]
-    idx = np.empty(NFEAT, dtype=np.int64)
-    val = np.empty(NFEAT, dtype=np.float32)
-    x = np.zeros(NFEAT, dtype=np.float32)    # features currently in acc
-    y = np.zeros(NFEAT, dtype=np.float32)
+    use_race = Rb1.shape[0] > 1
+    idx = np.empty(NMAX, dtype=np.int64)
+    val = np.empty(NMAX, dtype=np.float32)
+    x = np.zeros(NMAX, dtype=np.float32)    # features currently in acc
+    y = np.zeros(NMAX, dtype=np.float32)
     acc = b1.copy()
-    hid = np.empty(H, dtype=np.float32)
+    hid = np.empty(max(H, Rb1.shape[0]), dtype=np.float32)
     o = np.empty(NOUT, dtype=np.float32)
     q = np.empty(NOUT, dtype=np.float64)
     p = np.empty(NOUT, dtype=np.float64)
@@ -75,12 +77,18 @@ def _best_after0(ctx, boards, out):
             f = flip(a)
             if use_bo and is_bearoff(f):
                 bearoff_probs(f, keys1, dist, gdist, keys2, V, q)
+            elif use_race and not is_contact(f):
+                k = encode_n(f, idx, val, R1.shape[0])
+                forward_sparse(R1, Rb1, R2, Rb2, idx, val, k, hid, o)
+                for t in range(NOUT):
+                    q[t] = o[t]
+                sanitize(q)
             else:
-                k = encode_sparse(f, idx, val)
+                k = encode_n(f, idx, val, W1.shape[0])
                 y[:] = 0.0
                 for t in range(k):
                     y[idx[t]] = val[t]
-                for i in range(NFEAT):
+                for i in range(W1.shape[0]):
                     d = y[i] - x[i]
                     if d != 0.0:
                         add_row(acc, W1[i], d)
