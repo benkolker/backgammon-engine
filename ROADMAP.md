@@ -10,11 +10,11 @@ board and dashboard, 6 strength, 7 screen recognition (offline or permitted use 
 | 4 Analyzer | done: dice, score, cube, Position ID, XGID, editor |
 | 5 Dashboard | partly: statistics report and hint arrows; no charts or game replay |
 | 6 Strength | baseline and one training round done; nothing promoted; paused by the owner |
-| 7 Recognition | started: checkers from saved PNGs of generated boards only |
+| 7 Recognition | done for gnubg exports and our own window: checkers, dice, cube, live window reading; untested on any other program |
 | 8 Orchestration | tools/pipeline.py trains, tests and promotes with restore; no scheduling |
 
 ## Remaining
-1. Recognition on a real, permitted program: samples, capture, dice and cube.
+1. Recognition of a third-party program's screen (needs its screenshots; the profile tools exist).
 2. Separate race network, or richer input features, tested against a control.
 3. Score- and cube-aware evaluation inside 1/2-ply search.
 4. Fit cube efficiency; benchmark post-Crawford.

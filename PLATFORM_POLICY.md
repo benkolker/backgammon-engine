@@ -43,5 +43,8 @@ If the operator ever publishes an official API or grants written permission
 for a specific integration, record the document and its exact scope here
 before writing any integration code, and build only what it allows.
 
-`python -m bgengine see` reads image files you give it. It does no screen capture,
-overlay or control, and must not be used on backgammon-cash.com games.
+`python -m bgengine see` reads image files you give it. `python -m bgengine assist` reads the
+pixels of one visible window and shows advice in a separate window of its own; it sends no input
+and draws nothing over the target. It refuses web browsers and anything named backgammon-cash,
+and it must not be used on backgammon-cash.com games. Use it only in programs that allow
+assistance, such as this project's own window or GNU Backgammon.

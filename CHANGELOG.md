@@ -1,6 +1,9 @@
 # Changelog / progress log
 
 ## 2026-12-08, Stage 3 onwards
+- Board reading with dice, cube and bar/tray checks from labelled screenshots (`boardread.py`, profiles `gnubg`, `gui`); `calibrate-board`; `see --profile`.
+- `assist`: read-only live window reading with advice in a separate window (needs `mss`); browsers and backgammon-cash refused.
+- `tools/board_dataset.py`: labelled gnubg-export and GUI-screenshot sets with accuracy per category.
 - `tools/pipeline.py`: train, three checks, promotion with backup and restore; `gate.py` no longer promotes.
 - `compete`: resumable duplicate-dice tournaments against gnubg and Open Sage.
 - GUI analyzer takes dice, score, cube and Crawford; hint draws arrows; position editor.

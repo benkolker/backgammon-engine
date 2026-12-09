@@ -38,7 +38,23 @@ error against gnubg did not mean stronger play. Race error rose from 1.9 to
 2.7-3.3; an untested guess is that the supervised pass undoes part of F's
 self-play tune. Candidates are in models/deep_*.
 
-### Board recognition (tools/vision_accuracy.py)
+### Board images with dice and cube (tools/board_dataset.py measure, 2026-12-08)
+Test images are separate from the calibration images. gnubg: GNU Backgammon's own PNG export
+(positions with tall stacks, bar, bear-off, cubes 1-64, dice). GUI: real screenshots of this
+program's window. Correct = checkers, dice and cube all right.
+
+| Set | Images | Correct | Read without warning | Wrong without warning |
+|---|---|---|---|---|
+| gnubg size 4, 5, 6 (calibrated) | 300 | 300 | | |
+| gnubg size 7 (never calibrated) | 100 | 83 | | |
+| gnubg all | 400 | 383 | 302 | 0 |
+| GUI screenshots | 200 | 200 | 174 | 0 |
+
+Calibration used 1,812 gnubg and about 600 GUI images. The images and positions are generated
+by us and one renderer per profile, so this shows the method works, not that it works on any
+other program; an uncalibrated image size is already worse.
+
+### Board recognition, first version (tools/vision_accuracy.py)
 720 positions on 12 generated board variants: 627 read exactly (99.3% of points).
 432 readings had no warning and none of those was wrong; the rest warn, mostly
 for stacks taller than five. These boards are drawn by our own script, so treat

@@ -6,22 +6,21 @@ This file is STATUS and NEXT_STEPS. RESULTS = BENCHMARKS.md. PROGRESS_LOG = CHAN
 
 Branch `stage2-dev` (master untouched, no remote, nothing pushed). Commits: d3d8391
 baseline, 658985e and 06bbb11 Stage 2, 1ebd001 Stage 3, 7a89ecc baseline tools,
-0aba806 results and game review, 386dc8a XGID and editor, then board recognition
-and these docs.
+0aba806 results and game review, 386dc8a XGID and editor, 3975c93 first board
+recognition, cd16a36/02d53ff pipeline, then dice/cube recognition and `assist`.
 
 Done: Stage 2 rules and saved games; Stage 3 tournaments; strength baseline and one
-training round (nothing promoted); position analyzer, XGID, board editor, hint
-arrows, practice statistics; first offline board recognition.
+training round (nothing promoted); analyzer, XGID, board editor, hint arrows, practice
+statistics; train-test-promote pipeline; board reading (checkers, dice, cube) from gnubg
+exports and our own window, and a read-only live advisor window (`assist`).
 
-Not done: recognition of any real program (only boards drawn by our own script),
-screen capture, live assistance, dice and cube recognition; scheduled training; tournament error metrics; style opponents.
-
-Needed from the owner for recognition on another board: 10-20 screenshots from a
-program that allows assistance, and approval to install a capture library.
+Not done: recognition of any third-party program (its screenshots are needed; the
+calibration tools exist); scheduled training; tournament error metrics; style opponents.
+Strength is unchanged: F is still significantly weaker than gnubg 0-ply and Open Sage 1-ply.
 
 - Engine vs engine: `python -m bgengine run --save games\x.json --match 7` (same command resumes).
 - Tournaments: `python -m bgengine compete --b sage@1ply --pairs 1000 --out logs\compete\x.jsonl`.
-- Practice statistics: `python -m bgengine stats`. Screenshot reading: `python -m bgengine see`.
+- Practice statistics: `python -m bgengine stats`. Board images: `python -m bgengine see IMG --profile gnubg`; live: `python -m bgengine assist --profile gui --window bgengine` (needs `pip install mss`).
 - Open: gnubg scores a resigned gammon under Jacoby as 2; we score 1.
 - Open: search below the root still uses money equity in match play.
 - Open: `tools/gui_screenshot.py` leaves a game file the GUI will resume.

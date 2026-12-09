@@ -2,5 +2,7 @@ numpy>=2.0
 numba>=0.60
 scipy>=1.11
 pytest>=8
+# optional, only for `assist` (live window reading):
+# mss>=10
 # optional, only for benchmarks against Open Sage and the move-generation cross-check:
 # bgsage>=2.2

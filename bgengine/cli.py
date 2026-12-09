@@ -193,6 +193,8 @@ def cmd_see(args):
     """Position from a screenshot. Reads a saved image only; prints an XGID to analyze."""
     from .vision import Calibration, calibrate, read_board, read_png
     from .xgid import to_xgid
+    if args.profile:
+        return _see_profile(args)
     try:
         if args.calibrate:
             if not args.rect:
@@ -209,6 +211,46 @@ def cmd_see(args):
     print(f"confidence {r.confidence:.2f}  {'' if r.certain else '(check the position before using it)'}")
     print(to_string(r.board))
     print(to_xgid(r.board))
+
+
+def _settings(p):
+    p.add_argument("--length", type=int, default=0, help="match length, 0 for money")
+    p.add_argument("--score", type=int, nargs=2, default=[0, 0], metavar=("MINE", "THEIRS"))
+    p.add_argument("--crawford", action="store_true"); p.add_argument("--no-jacoby", action="store_true")
+
+
+def _game_settings(args):
+    return {"length": args.length, "score": tuple(args.score), "crawford": args.crawford,
+            "jacoby": not args.no_jacoby}
+
+
+def _see_profile(args):
+    from . import boardread
+    from .vision import read_png
+    from .xgid import to_xgid
+    r = boardread.read(read_png(args.image), boardread.Profile.load(args.profile))
+    for w in r.warnings:
+        print("WARNING:", w)
+    if r.board is None:
+        sys.exit("could not read the board")
+    cs = boardread.cube_state(r, **_game_settings(args))
+    print(to_string(r.board))
+    print("dice:", r.dice or "none", " cube:", r.cube, {CENTER: "centred", ME: "mine", OPP: "opponent's"}[r.owner])
+    print(to_xgid(r.board, cs, r.dice))
+    print("(score, match length, Crawford and Jacoby are not on the board: taken from the options)")
+    if not r.certain:
+        print("check the position before using it")
+
+
+def cmd_calibrate_board(args):
+    from . import boardread
+    boardread.Profile.calibrate(boardread.load_layout(args.layout), boardread.labelled(args.labels)).save(args.out)
+    print("saved", args.out)
+
+
+def cmd_assist(args):
+    from .assist import run
+    run(args.profile, args.window, args.board, _game_settings(args), args.ply, args.model)
 
 
 def cmd_stats(args):
@@ -321,7 +363,20 @@ def main(argv=None):
     p.add_argument("--home-left", action="store_true")
     p.add_argument("--cal", default="vision_cal.json")
     p.add_argument("--off", type=int, nargs=2, default=[0, 0], metavar=("BOTTOM", "TOP"), help="checkers borne off")
+    p.add_argument("--profile", help="read with a calibrated profile (gnubg, gui or a .npz): also dice and cube")
+    _settings(p)
     p.set_defaults(f=cmd_see)
+    p = sub.add_parser("calibrate-board", help="make a board profile from labelled screenshots")
+    p.add_argument("--layout", required=True, help="gnubg, gui or a layout .json (see boardread.py)")
+    p.add_argument("--labels", required=True, help="folder of PNGs with labels.json {file: XGID}")
+    p.add_argument("--out", required=True)
+    p.set_defaults(f=cmd_calibrate_board)
+    p = sub.add_parser("assist", help="show advice for the board in another window (read-only; permitted use only)")
+    p.add_argument("--profile", required=True); p.add_argument("--window", help="start of the window title")
+    p.add_argument("--board", type=int, nargs=4, metavar=("X", "Y", "W", "H"), help="board area inside the window")
+    p.add_argument("--ply", type=int, default=1); p.add_argument("--model")
+    _settings(p)
+    p.set_defaults(f=cmd_assist)
     p = sub.add_parser("met", help="print the match equity table"); p.add_argument("-n", type=int, default=9)
     p.set_defaults(f=cmd_met)
     argv = sys.argv[1:] if argv is None else argv

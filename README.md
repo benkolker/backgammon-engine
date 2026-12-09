@@ -96,14 +96,39 @@ describes the positions; the commentary is not the network's reasoning.
 
 `--pos` also accepts an XGID, which sets the cube, score and dice.
 
-`see` reads checkers from a saved PNG of a flat board, with the player on roll at the
-bottom. Calibrate once with a screenshot of the starting position; `--rect` is the
-points and bar without the tray. It does not read dice or the cube, does not capture
-the screen or draw over anything, and is not for backgammon-cash.com.
+### Reading boards from images
+
+`see IMAGE --profile gnubg` reads checkers, dice and cube from a PNG and prints an XGID
+(the player on roll is at the bottom). Profiles: `gnubg` (GNU Backgammon's PNG export, any
+size it was calibrated for) and `gui` (this program's window). The score, match length,
+Crawford and Jacoby are not on a board; give them with `--length`, `--score MINE THEIRS`,
+`--crawford`, `--no-jacoby`. Anything unclear is printed as a WARNING.
+
+To add another program, put screenshots in a folder with a `labels.json` mapping each file
+to its XGID (position, cube and dice as seen, the player at the bottom on roll), write a
+layout JSON (copy `LAYOUTS` in `bgengine/boardread.py`: board rectangle and the boxes of
+the dice, cube, bar and trays as fractions of the image) and run:
 
 ```powershell
-.\.venv\Scripts\python.exe -m bgengine see now.png --calibrate start.png --rect 16 16 614 536
+.\.venv\Scripts\python.exe -m bgengine calibrate-board --layout my.json --labels shots --out my.npz
+.\.venv\Scripts\python.exe -m bgengine see now.png --profile my.npz
 ```
+
+### Live advice from another window
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install mss
+.\.venv\Scripts\python.exe -m bgengine assist --profile gui --window bgengine
+```
+
+It reads the pixels of a visible window every second and shows the cube decision (before the
+roll) or the best plays (after it) in its own separate window. It never clicks, types or draws
+over the other program. Web browsers and backgammon-cash are refused. Use it only in programs
+where assistance is allowed. The window must be visible and not covered; Windows only.
+`--board X Y W H` gives the board area when it cannot be found by shape.
+
+The older `see IMAGE --calibrate start.png --rect ...` (checkers only, flat generated boards)
+still works.
 
 ## Train and benchmark
 
