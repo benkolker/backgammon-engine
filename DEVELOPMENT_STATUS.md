@@ -14,8 +14,7 @@ training round (nothing promoted); position analyzer, XGID, board editor, hint
 arrows, practice statistics; first offline board recognition.
 
 Not done: recognition of any real program (only boards drawn by our own script),
-screen capture, live assistance, dice and cube recognition; automated
-train-evaluate-promote; tournament error metrics; style opponents.
+screen capture, live assistance, dice and cube recognition; scheduled training; tournament error metrics; style opponents.
 
 Needed from the owner for recognition on another board: 10-20 screenshots from a
 program that allows assistance, and approval to install a capture library.
@@ -58,7 +57,7 @@ in gnubg 1.08.003 and in posid.py. (Older notes below are out of date on this.)
 ### Next steps
 1. (done) F promoted.
 2. Owner: screenshots and capture-library decision for recognition.
-3. Automated train, evaluate and promote with restore (ROADMAP.md).
+3. ROADMAP.md item 2 (race network or richer inputs).
 
 ---
 _Older notes below (2026-12-05)._

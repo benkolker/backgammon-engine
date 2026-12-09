@@ -1,6 +1,7 @@
 # Changelog / progress log
 
 ## 2026-12-08, Stage 3 onwards
+- `tools/pipeline.py`: train, three checks, promotion with backup and restore; `gate.py` no longer promotes.
 - `compete`: resumable duplicate-dice tournaments against gnubg and Open Sage.
 - GUI analyzer takes dice, score, cube and Crawford; hint draws arrows; position editor.
 - `stats` (and a GUI button): checker and cube error from saved games, judged by the champion.

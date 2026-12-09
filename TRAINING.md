@@ -16,9 +16,11 @@ Teachers: Open Sage (`bgsage`, MPL-2.0), GNU Backgammon (gnubg-cli), wildbg
 
 ## Judge and promote
 
-`tools\gate.py --candidate X` (add `--promote` to replace the champion; the old
-one is backed up). Also `fresh_error.py`, `tournament.py`, `gnubg_bench.py`,
-`cube_error.py`.
+`tools\pipeline.py --candidate X` (or `--data D --out models\new` to train first)
+runs the three checks; add `--promote`, with the owner's approval, to replace the
+champion. It archives the old one and restores it if the new file fails.
+`tools\gate.py` is the quick head-to-head only. Also `fresh_error.py`,
+`tournament.py`, `gnubg_bench.py`, `cube_error.py`.
 
 Stage 2 (2026-12-08) changed no training code or model. The match equity table
 now covers 25 points (`data/met25.npz`, identical to the 15-point one up to 15).

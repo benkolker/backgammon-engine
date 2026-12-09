@@ -41,9 +41,8 @@ def kind(b):
     return "blots back, home weak" if mine_home < 3 else "blots back, home strong"
 
 
-def main():
-    path = sys.argv[1] if len(sys.argv) > 1 else None
-    ply = int(sys.argv[2]) if len(sys.argv) > 2 else 0
+def losses(path, ply):
+    """Equity lost per held-out decision, grouped by position type."""
     eng = Engine(path)
     data = []
     for f in sorted(glob.glob(os.path.join(ROOT, "data", "fresh_*.pkl"))):
@@ -56,6 +55,13 @@ def main():
         ours = eng.best_move(b, d1, d2, ply=ply).board.tobytes()
         if ours in ref:
             groups.setdefault(kind(b), []).append(max(ref.values()) - ref[ours])
+    return groups
+
+
+def main():
+    path = sys.argv[1] if len(sys.argv) > 1 else None
+    ply = int(sys.argv[2]) if len(sys.argv) > 2 else 0
+    groups = losses(path, ply)
     total = sum(sum(v) for v in groups.values())
     n = sum(len(v) for v in groups.values())
     print(f"{n} decisions, {ply}-ply, mean loss {1000 * total / n:.2f} millipoints")
