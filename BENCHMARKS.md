@@ -1,5 +1,42 @@
 # Benchmarks
 
+## 2026-12-08: champion F baseline (tools/baseline.ps1, seed 20261208)
+
+Duplicate dice, 95% intervals, F at 0-ply unless noted. Games in logs/compete/.
+
+| Opponent and format | F's result | Pairs |
+|---|---|---|
+| Open Sage 1-ply, money, cubeless | -0.072 ± 0.012 ppg | 20,000 |
+| Open Sage 1-ply, money, cube + Jacoby | -0.136 ± 0.032 ppg | 20,000 |
+| F 1-ply vs Open Sage 1-ply, money | -0.074 ± 0.051 ppg | 8,000 |
+| Open Sage 1-ply, 1 / 3 / 5 points | 46.4 ± 0.9 / 45.6 ± 1.2 / 47.0 ± 1.2 % | 5,000 / 3,000 / 3,000 |
+| Open Sage 1-ply, 7 / 9 / 11 points | 45.0 ± 1.2 / 45.5 ± 1.5 / 43.3 ± 1.5 % | 3,000 / 2,000 / 2,000 |
+| gnubg 0-ply, money, cubeless | -0.059 ± 0.031 ppg | 3,000 |
+| gnubg 0-ply, money | -0.116 ± 0.088 ppg | 2,000 |
+| gnubg 0-ply, 7 points | 45.0 ± 2.7 % | 600 |
+| F 1-ply vs gnubg 2-ply, money | -0.17 ± 0.33 ppg (too small to say) | 160 |
+
+Cube: replacing F's cube decisions with Open Sage's changes 7-point results by
++0.07 ± 0.98% (6,000 matches), so the gap is checker play. An earlier 320-match
+GNU experiment suggested early doubling; that did not hold up, and three tuned
+doubling rules did not help.
+
+Checker error vs gnubg 2-ply (8,000 held-out decisions, tools/error_by_type.py):
+8.7 millipoints at 0-ply, 4.9 at 1-ply. Largest: positions with all own checkers
+escaped but contact remaining (15.2, a third of all error).
+
+### Training round: none promoted
+
+| Candidate (30 epochs from F) | vs F, 200,000 cubeless games | Error 0-ply |
+|---|---|---|
+| A: control, old 1-ply labels | -0.0034 ± 0.0048 ppg | 8.42 |
+| B: Open Sage 3-ply labels | -0.0097 ± 0.0050 ppg | 8.45 |
+| C: 3-ply + 300k weak-area positions | -0.0069 ± 0.0050 ppg | 8.40 |
+
+Lower error against gnubg did not mean stronger play. Race error rose from 1.9
+to 2.7-3.3, a likely cause: the supervised pass undoes part of F's self-play tune.
+Candidates are in models/deep_*.
+
 ## 2026-12-08: Stage 2 decision changes (model F unchanged)
 
 New decisions against the previous ones, same network, 0-ply, paired dice with

@@ -172,6 +172,13 @@ def cmd_met(args):
         print(f"{a:>4} " + "".join(f"{100*m.mwc(a, b):>6.1f}%" for b in range(1, n + 1)))
 
 
+def cmd_stats(args):
+    from .engine import Engine
+    from .review import collect, format_report
+    rows, skipped = collect(args.dir, Engine(args.model), args.ply)
+    print(format_report(rows, skipped, args.ply))
+
+
 def cmd_compete(args):
     import json
     from .compete import run
@@ -263,6 +270,10 @@ def main(argv=None):
     p.add_argument("--seed", type=int, default=1); p.add_argument("--workers", type=int, default=8)
     p.add_argument("--out", required=True, help="results file (JSONL); an existing one is resumed")
     p.set_defaults(f=cmd_compete)
+    p = sub.add_parser("stats", help="practice statistics from saved games")
+    p.add_argument("--dir", default="games"); p.add_argument("--ply", type=int, default=0)
+    p.add_argument("--model")
+    p.set_defaults(f=cmd_stats)
     p = sub.add_parser("met", help="print the match equity table"); p.add_argument("-n", type=int, default=9)
     p.set_defaults(f=cmd_met)
     argv = sys.argv[1:] if argv is None else argv

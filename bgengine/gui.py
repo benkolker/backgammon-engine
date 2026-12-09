@@ -90,6 +90,7 @@ class App:
     def __init__(self, root, model=None, save_dir=SAVE_DIR):
         self.save_dir = save_dir
         self.session = None
+        self.arrows = None
         self.root = root
         root.title("bgengine - local backgammon")
         self.engine = Engine(model)
@@ -129,7 +130,7 @@ class App:
         for i, (name, cmd) in enumerate([
             ("New", self.new_game), ("Roll", self.human_roll), ("Double", self.human_double),
             ("Done", self.human_done), ("Undo step", self.undo_step), ("Undo turn", self.undo_turn),
-            ("Hint", self.hint), ("Cube?", self.cube_hint), ("Resign", self.human_resign),
+            ("Hint", self.hint), ("Cube?", self.cube_hint), ("Resign", self.human_resign), ("Stats", self.show_stats),
         ]):
             b = ttk.Button(bf, text=name, command=cmd, width=10)
             b.grid(row=i // 4, column=i % 4, padx=2, pady=2)
@@ -398,9 +399,20 @@ class App:
             return
         b = g.board
         cands = Bot(self.engine, ply=max(1, int(self.ply.get()))).analyze(g)
+        self.arrows = (g.board.tobytes(), g.dice, [(int(a), int(b)) for a, b in cands[0].move if a >= 0])
+        self.redraw()
         self.out.delete("1.0", "end")
         self.out.insert("end", f"Hint for {g.dice[0]}-{g.dice[1]}  (Position ID {to_position_id(b)})\n\n")
         self.out.insert("end", self.engine.explain(b, cands, n=6))
+
+    def show_stats(self):
+        from .review import collect, format_report
+        self.set_status("Reviewing saved games...")
+        self.root.update_idletasks()
+        rows, skipped = collect(self.save_dir, self.engine, 0)
+        self.out.delete("1.0", "end")
+        self.out.insert("end", format_report(rows, skipped, 0))
+        self.set_status("")
 
     def cube_hint(self):
         g = self.g
@@ -627,6 +639,7 @@ class App:
             cv.create_rectangle(tx - 18, BOT - 4 - i * 8, tx + 18, BOT - 10 - i * 8, fill=C_ME, outline="#999")
         for i in range(opp_off):
             cv.create_rectangle(tx - 18, TOP + 4 + i * 8, tx + 18, TOP + 10 + i * 8, fill=C_OPP, outline="#999")
+        self._draw_arrows()
         # dice
         if g.dice is not None and g.winner is None:
             dx = LEFT + (9 * W + BARW if g.turn == HUMAN else 3 * W)
@@ -650,6 +663,23 @@ class App:
         self.buttons["Roll"].config(state=st if g.dice is None else "disabled")
         self.buttons["Resign"].config(state=st)
         self.buttons["Double"].config(state=st if (g.dice is None and g.may_double()) else "disabled")
+
+    def _anchor(self, p):
+        """Canvas position an arrow starts or ends at: a point, the bar or the tray."""
+        if p == 0:
+            return LEFT + BOARD_W + TRAYW / 2 + 2, BOT - 60
+        if p == 25:
+            return LEFT + 6 * W + BARW / 2, BOT - H * 0.25
+        return self._px(p), (TOP + H * 0.30 if p >= 13 else BOT - H * 0.30)
+
+    def _draw_arrows(self):
+        """Show the hinted play until the position or the dice change."""
+        g = self.g
+        if not self.arrows or g.turn != HUMAN or self.arrows[:2] != (g.board.tobytes(), g.dice):
+            return
+        for src, dst in self.arrows[2]:
+            self.cv.create_line(*self._anchor(src), *self._anchor(dst), arrow="last", width=3, fill="#16a34a",
+                                tags="hint")
 
     def _stack(self, x, top, n, color, offset=0.0, selected=False):
         show = min(n, 5)

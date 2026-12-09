@@ -109,3 +109,15 @@ def test_gui_analyzer_uses_dice_score_and_cube(tmp_path, window):
     app.an["dice"].set("7 1")
     app.analyze_entry()
     assert errors
+
+
+def test_gui_hint_draws_the_recommended_play(tmp_path, window):
+    from bgengine import gui
+    app = gui.App(window, save_dir=str(tmp_path))
+    app.ply.set(0)
+    while app.g.turn != gui.HUMAN or app.g.dice is None:
+        app.new_game()
+    app.hint()
+    assert app.cv.find_withtag("hint")
+    app.show_stats()
+    assert "checker error" in app.out.get("1.0", "end")
