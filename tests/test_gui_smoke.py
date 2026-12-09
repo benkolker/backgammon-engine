@@ -121,3 +121,31 @@ def test_gui_hint_draws_the_recommended_play(tmp_path, window):
     assert app.cv.find_withtag("hint")
     app.show_stats()
     assert "checker error" in app.out.get("1.0", "end")
+
+
+def test_gui_position_editor(tmp_path, window):
+    from bgengine import gui
+    from bgengine.board import start_position
+    from bgengine.posid import parse_position
+    app = gui.App(window, save_dir=str(tmp_path))
+
+    def click(point, right=False):
+        x, y = app._anchor(point)
+        ev = type("E", (), {"x": x, "y": y})()
+        (app.on_right_click if right else app.on_click)(ev)
+
+    game_board = app.g.board.copy()
+    app.toggle_edit()
+    click(0)                                     # clear
+    for _ in range(3):
+        click(6)
+    click(19, right=True)
+    click(19, right=True)
+    click(19)                                    # the other colour removes one
+    b = parse_position(app.pos_entry.get())
+    assert b[6] == 3 and b[19] == -1 and abs(int(b[1:25].sum()) - 2) == 0
+    for _ in range(20):
+        click(8)
+    assert parse_position(app.pos_entry.get())[8] == 12         # never more than 15
+    app.toggle_edit()
+    assert app.editing is None and (app.g.board == game_board).all()

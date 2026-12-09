@@ -18,6 +18,23 @@ from .cube import CubeState, CENTER, ME, OPP
 from .posid import parse_position, to_position_id, to_text
 
 
+def _apply_xgid(args):
+    """An XGID given as --pos also supplies cube, score and dice."""
+    if not (args.__dict__.get("pos") or "").upper().startswith("XGID="):
+        return
+    from .xgid import from_xgid
+    p = from_xgid(args.pos)
+    c = p.cube
+    if hasattr(args, "cube"):
+        args.cube, args.owner = c.value, {CENTER: "center", ME: "me", OPP: "opp"}[c.owner]
+        args.jacoby, args.beavers, args.match = c.jacoby, c.beavers, c.match_length
+        if c.match_length:
+            args.score = [c.match_length - c.my_away, c.match_length - c.opp_away]
+            args.crawford, args.post_crawford = c.crawford, c.post_crawford
+    if p.dice and getattr(args, "dice", 0) is None:
+        args.dice = list(p.dice)
+
+
 def _pos(args):
     return parse_position(args.pos) if args.pos else start_position()
 
@@ -282,6 +299,7 @@ def main(argv=None):
         return bench_main(argv[1:])
     args = ap.parse_args(argv)
     try:
+        _apply_xgid(args)
         args.f(args)
     except ValueError as e:  # bad dice, position, score or game file
         sys.exit(f"error: {e}")

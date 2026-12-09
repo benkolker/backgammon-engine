@@ -91,6 +91,7 @@ class App:
         self.save_dir = save_dir
         self.session = None
         self.arrows = None
+        self.editing = None          # board being set up by hand, or None
         self.root = root
         root.title("bgengine - local backgammon")
         self.engine = Engine(model)
@@ -130,7 +131,7 @@ class App:
         for i, (name, cmd) in enumerate([
             ("New", self.new_game), ("Roll", self.human_roll), ("Double", self.human_double),
             ("Done", self.human_done), ("Undo step", self.undo_step), ("Undo turn", self.undo_turn),
-            ("Hint", self.hint), ("Cube?", self.cube_hint), ("Resign", self.human_resign), ("Stats", self.show_stats),
+            ("Hint", self.hint), ("Cube?", self.cube_hint), ("Resign", self.human_resign), ("Stats", self.show_stats), ("Edit", self.toggle_edit),
         ]):
             b = ttk.Button(bf, text=name, command=cmd, width=10)
             b.grid(row=i // 4, column=i % 4, padx=2, pady=2)
@@ -138,8 +139,8 @@ class App:
         r += 1
         pf = ttk.Frame(side)
         pf.grid(row=r, column=0, columnspan=2, sticky="we")
-        ttk.Label(pf, text="Position ID").pack(side="left")
-        self.pos_entry = ttk.Entry(pf, width=20)
+        ttk.Label(pf, text="Position ID / XGID").pack(side="left")
+        self.pos_entry = ttk.Entry(pf, width=34)
         self.pos_entry.pack(side="left", padx=4)
         ttk.Button(pf, text="Analyze", command=self.analyze_entry).pack(side="left")
         r += 1
@@ -432,7 +433,12 @@ class App:
 
     def _analysis_inputs(self):
         """(board, cube state, dice or None) from the analysis fields."""
-        b = parse_position(self.pos_entry.get())
+        text = self.pos_entry.get().strip()
+        if text.upper().startswith("XGID="):
+            from .xgid import from_xgid
+            p = from_xgid(text)
+            return p.board, p.cube, p.dice
+        b = parse_position(text)
         digits = [int(c) for c in self.an["dice"].get() if c.isdigit()]
         if digits and len(digits) != 2:
             raise ValueError("dice: give two numbers, or leave empty for the cube decision")
@@ -478,7 +484,49 @@ class App:
             return 13 + c
         return 12 - c
 
+    # ------------------------------------------------------------------ position editor
+    def toggle_edit(self):
+        """Set up any position by hand. White is the player on roll."""
+        if self.editing is None:
+            self.editing = np.array(self.partial if self.partial is not None else self.g.board_for(HUMAN),
+                                    dtype=np.int8)
+            self.set_status("Editing: left-click adds a white checker, right-click a black one; clicking the "
+                            "other colour removes one. Click the tray to clear. Press Edit to return to the game.")
+            self._publish_edit()
+        else:
+            self.editing = None
+            self.set_status("")
+        self.redraw()
+
+    def _edit_click(self, ev, side):
+        p = self._point_at(ev.x, ev.y)
+        if p is None:
+            return
+        b = self.editing
+        if p == 0:
+            b[:] = 0
+        else:
+            mine = int(b[25]) + sum(int(x) for x in b[1:25] if x > 0)
+            theirs = int(b[0]) + sum(-int(x) for x in b[1:25] if x < 0)
+            free = 15 - (mine if side > 0 else theirs)
+            if p == 25:                                  # the bar: add, wrapping back to none
+                i = 25 if side > 0 else 0
+                b[i] = b[i] + 1 if free > 0 else 0
+            elif b[p] * side < 0:
+                b[p] += side
+            elif free > 0:
+                b[p] += side
+        self._publish_edit()
+        self.redraw()
+
+    def _publish_edit(self):
+        self.pos_entry.delete(0, "end")
+        self.pos_entry.insert(0, to_position_id(self.editing))
+
     def on_click(self, ev):
+        if self.editing is not None:
+            self._edit_click(ev, 1)
+            return
         if self.partial is None or self.busy:
             return
         p = self._point_at(ev.x, ev.y)
@@ -511,6 +559,9 @@ class App:
         self.redraw()
 
     def on_right_click(self, ev):
+        if self.editing is not None:
+            self._edit_click(ev, -1)
+            return
         if self.partial is None or self.busy:
             return
         p = self._point_at(ev.x, ev.y)
@@ -619,6 +670,8 @@ class App:
                 cv.create_text(x, BOT + 8, text=str(p), fill="white", font=("Arial", 8))
         g = self.g
         b = self.partial if self.partial is not None else g.board_for(HUMAN)
+        if self.editing is not None:
+            b = self.editing
         for p in range(1, 25):
             n = int(b[p])
             if n == 0:

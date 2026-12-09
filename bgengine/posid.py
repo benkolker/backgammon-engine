@@ -102,6 +102,9 @@ def from_text(s):
 def parse_position(s):
     """Accept either a gnubg Position ID or the 26-integer text format."""
     s = s.strip()
+    if s.upper().startswith("XGID="):
+        from .xgid import from_xgid
+        return from_xgid(s).board
     b = from_text(s) if "," in s else from_position_id(s)
     validate(b)
     return b
